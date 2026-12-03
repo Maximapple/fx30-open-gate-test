@@ -38,13 +38,22 @@
    ],
    "default": false,
    "text": "With an open-gate or screen apply/putback: also lock IBIS Roll axis (I16/I17, 4-axis Pitch/Yaw/X/Y only). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "Higher bitrates 200/300 Mbps (4K Long-GOP)",
+   "args": [
+    "--hbr"
+   ],
+   "default": false,
+   "text": "Combine higher bitrates (G19/G20; offline-emulated only, NOT yet run on physical FX30 hardware) with 4K open-gate apply or putback (not --57). Use a V60/V90 or CFexpress Type A card."
   }
  ],
  "extra": [
   "--no-screen",
   "--no-meta",
   "--ddxbase",
-  "--ibis-roll-lock"
+  "--ibis-roll-lock",
+  "--hbr"
  ],
  "modes": [
   {
@@ -240,6 +249,20 @@
     "ibis-roll-lock-putback"
    ],
    "text": "Put the 4-Axis IBIS Roll Lock words back to stock 5-axis IBIS (I17)."
+  },
+  {
+   "name": "Higher bitrates 200/300 Mbps apply (emulated, not run)",
+   "args": [
+    "hbr"
+   ],
+   "text": "Raise 40 4K Long-GOP movie profiles (XAVC HS 4K & XAVC S 4K at 23.98p, 25p, 29.97p) to 200/300 Mbps (G19, 160 av-cam.bin data sites, 0 code sites; offline-emulated only, NOT yet run on physical FX30 hardware; port of hardware-proven ZV-E1 PR #38). Works standalone or with 3840x2560 open gate; refuses cleanly if 5.7K is applied."
+  },
+  {
+   "name": "Higher bitrates 200/300 Mbps putback",
+   "args": [
+    "hbr-putback"
+   ],
+   "text": "Put higher bitrates (G20) back to stock."
   }
  ]
 }

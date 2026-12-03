@@ -74,6 +74,8 @@ The cause, read from a tester's dump and confirmed in the firmware: the FX30 set
 | `ddxbase_putback.cmd` | Puts `ddxbase_fx30_v1` back (`E17` commit words first, then `D17` caves zeroed) | Yes: memory only |
 | `ibis_roll_lock_apply.cmd` | **Optional (`OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE`):** 4-Axis Anamorphic IBIS Roll Lock (`ibisroll_fx30_v1`: `I16`, keeps Pitch/Yaw/X/Y active). Can also be combined via `--ibis-roll-lock` | **Yes: memory only** |
 | `ibis_roll_lock_putback.cmd` | Puts `ibisroll_fx30_v1` back to stock 5-axis IBIS (`I17`) (`OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE`) | Yes: memory only |
+| `hbr_apply.cmd` | **Optional, offline-emulated only (NOT yet run on physical FX30 hardware).** Raises 40 4K Long-GOP profiles (XAVC HS 4K & XAVC S 4K at 23.98p, 25p, 29.97p) to 200 / 300 Mbps (`G19`, 160 `av-cam.bin` data sites, 0 code sites; port of hardware-proven ZV-E1 PR #38). Works standalone or stacked on 3840 × 2560 open gate (`L19`); use `--hbr` with `apply` or run standalone | **Yes: memory only** |
+| `hbr_putback.cmd` | Puts higher bitrates (`G20`) back to stock | Yes: memory only |
 
 Nothing in this kit writes to the camera's firmware or to its settings.
 

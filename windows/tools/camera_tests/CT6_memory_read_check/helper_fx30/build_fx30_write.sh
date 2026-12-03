@@ -65,6 +65,10 @@ done
 for L in 29 30; do
   "${CC[@]}" -DLEVEL=$L '-DAD_H="expected_ad_avdec8k_fx30_v1.h"' -DAVCAM_PHYS=0x401000000UL readcheck.c -o "$H/libJit_fx30_P$L.so"
 done
+# Higher bitrates 200/300 Mbps for 4K Long-GOP (hbr_fx30_v1; contrib/fx30/hbr/build_hbr.py writes the header).
+for L in 19 20; do
+  "${CC[@]}" -DLEVEL=$L '-DMP_H="expected_mp_hbr_fx30_v1.h"' -DAVCAM_PHYS=0x401000000UL readcheck.c -o "$H/libJit_fx30_G$L.so"
+done
 fi
 if [ "$MODE" != "--only-ibisroll" ]; then
 # Open-gate dead/hot-pixel fix (ddxbase_fx30_v1): read-only check (E15), cave (D16/D17), single atomic commit word (E16/E17).
@@ -91,4 +95,5 @@ elif [ "$MODE" = "--only-ibisroll" ]; then
   for N in I16 I17; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
 else
   for N in L5 L6 B5 B6 L16 L17 L19 L20 N19 N20 S16 S17 P29 P30 K5 K6 K16 K17 K19 K20 M19 E15 D16 D17 E16 E17 I16 I17; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
+  for N in L5 L6 B5 B6 L16 L17 L19 L20 N19 N20 S16 S17 P29 P30 K5 K6 K16 K17 K19 K20 M19 G19 G20 E15 D16 D17 E16 E17; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
 fi
