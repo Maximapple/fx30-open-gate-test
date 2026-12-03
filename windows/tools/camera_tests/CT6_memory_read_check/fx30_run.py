@@ -133,9 +133,14 @@ WRITE_STEPS = {
             "apply ibisroll_fx30_v1 (4-Axis Anamorphic IBIS Roll Lock: 5 words in cpapp-b.bin RAM; OFFLINE-EMULATED ONLY)"),
     "I17": ("libJit_fx30_I17.so", "c629d255687b603ac1c3b42d8543dd0e60651d88a78731f948b7e14817a85875",
             "put back ibisroll_fx30_v1 (restore stock 5-axis IBIS)"),
+    # Higher bitrates 200/300 Mbps for 4K Long-GOP (hbr_fx30_v1 / og_highbitrate_fx30_v1; offline-emulated only, NOT yet run on physical FX30 hardware; port of hardware-proven ZV-E1 PR #38)
+    "G19": ("libJit_fx30_G19.so", "813b44632914da602d68efa24b3e030bf73c21d45e6928b1b55b4e7d14e85723",
+            "apply higher bitrates hbr_fx30_v1 (200/300 Mbps for 40 4K Long-GOP profiles, 23.98p/25p/29.97p: 160 av-cam.bin data sites, 0 code sites; offline-emulated only)"),
+    "G20": ("libJit_fx30_G20.so", "ccb9d98b5be44357e26e39f867685c25fd499edfe0988f40a274f3fff903fc2a",
+            "put back higher bitrates hbr_fx30_v1"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800, "G": 1400}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's

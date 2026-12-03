@@ -125,12 +125,14 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "flash": ("F19",), "flash-putback": ("F20",), "flash-check": ("F18",),
          "cardspeed": ("V19",), "cardspeed-putback": ("V20",), "cardspeed-check": ("V18",),
          "ddxbase-check": ("E15",), "ddxbase": ("E15", "D16", "E16"), "ddxbase-putback": ("E17", "D17"),
-         "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",)}
+         "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",),
+         "hbr": ("G19",), "hbr-putback": ("G20",)}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
 IBISROLL = ("ibis-roll-lock", "ibis-roll-lock-putback")
-INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL        # steps that need only the identity lines of a saved check, not the open-gate sites stock
+HBR = ("hbr",)
+INDEPENDENT = FLASH + CARDSPEED + DDXBASE + HBR + IBISROLL        # steps that need only the identity lines of a saved check, not the open-gate sites stock
 READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
@@ -414,12 +416,15 @@ def main():
     ap.add_argument("--57", dest="k57", action="store_true", help="with apply or putback: the 5.7K state (K5, K16, K19 / M19: a real 5760x3840 file, 300 Mbps, no B pictures). NOT RUN ON ANY FX30")
     ap.add_argument("--ddxbase", action="store_true", help="with apply or putback: also apply/put back ddxbase_fx30_v1 open-gate dead/hot-pixel fix (E15/D16/E16 or E17/D17; OFFLINE-EMULATED ONLY, NOT YET RUN ON A PHYSICAL FX30)")
     ap.add_argument("--ibis-roll-lock", action="store_true", help="with apply/putback/screen/screen-putback: also lock IBIS Roll axis (4-axis Pitch/Yaw/X/Y only, I16/I17; OFFLINE-EMULATED ONLY, NOT YET RUN ON PHYSICAL HARDWARE)")
+    ap.add_argument("--hbr", action="store_true", help="with apply or putback (not --57): raise 4K Long-GOP bitrates to 200/300 Mbps (G19/G20; offline-emulated only)")
     a = ap.parse_args()
     if a.movie_check and a.no_movie_session:
         raise SystemExit("--movie-check and --no-movie-session say opposite things. Nothing was sent.")
     steps = STEPS[a.what]
     if a.k57 and (a.what not in ("apply", "putback") or a.variant_b):
         raise SystemExit("--57 goes with apply or putback, and not with --variant-b. Nothing was sent.")
+    if a.hbr and (a.what not in ("apply", "putback") or a.k57):
+        raise SystemExit("--hbr goes with 4K open gate (apply or putback without --57), or standalone hbr / hbr-putback (5.7K already raises 100M settings to 300 Mbps). Nothing was sent.")
     if a.variant_b and a.what not in ("apply", "putback"):
         raise SystemExit("--variant-b goes with apply or putback (after a normal apply use switch-to-b). Nothing was sent.")
     if a.variant_b:
@@ -443,8 +448,10 @@ def main():
         steps = steps + STEPS["ddxbase"] if a.what == "apply" else STEPS["ddxbase-putback"] + steps
     if a.ibis_roll_lock:
         steps = steps + STEPS["ibis-roll-lock"] if a.what in ("apply", "screen") else STEPS["ibis-roll-lock-putback"] + steps
+    if a.hbr:
+        steps = steps + ("G19",) if a.what == "apply" else ("G20",) + steps
     switching = a.what in ("switch-to-b", "switch-to-a")
-    applying = a.what in ("apply", "screen", "playback", "ddxbase", "ibis-roll-lock") or switching
+    applying = a.what in () or switching
     closing = a.what in ("apply", "screen") or switching   # the closing read-only session in Movie: after the open-gate, screen or switch steps
     extra = [x for k in steps if a.what == "putback" for x in OTHER_PUTBACK.get(k, ())]
     for k in list(steps) + extra:                    # every library must be the pinned one before anything starts
@@ -539,6 +546,14 @@ def main():
         say("  Locks IBIS Roll axis compensation (5 words in cpapp-b.bin RAM) while keeping 4-axis Pitch/Yaw/X/Y stabilization active.")
         say("  A cold boot (battery out for 10 seconds) or ibis-roll-lock-putback returns the camera to stock.")
         say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what == "hbr":
+        say("Higher bitrates (G19, hbr_fx30_v1): 200/300 Mbps for 40 4K Long-GOP profiles (23.98p, 25p, 29.97p).")
+        say("  Offline-emulated only, NOT YET RUN ON PHYSICAL FX30 HARDWARE (port of hardware-proven ZV-E1 PR #38).")
+        say("  Works standalone on stock firmware or stacked with 3840x2560 open gate (L19/N19). Refuses cleanly if 5.7K (K19/M19) is applied.")
+        say("  Use a fast SD card (V60 / V90) or CFexpress Type A for sustained ~300 Mbps writes.")
+        say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what == "hbr-putback":
+        say("Put back higher bitrates (G20, hbr_fx30_v1) to stock.")
     elif a.what in ("playback", "playback-putback"):
         say("The playback step is NEW and has NOT RUN ON ANY CAMERA. It changes four instructions of av-cam.bin (the kernel's AV code) and one")
         say("  word of its decode table. Its library checks the whole code page against the firmware file, reads the processors' cache type,")
@@ -564,6 +579,8 @@ def main():
         say("so KEEP THE CAMERA SWITCHED ON from now until the script says it is finished.")
     if a.what in INDEPENDENT:
         pass
+    elif a.what == "hbr-putback":
+        say("Before you go on: a charged battery and %s." % STILL)
     elif a.what in ("playback", "playback-putback"):
         say("Before you go on: a charged battery, %s, and the camera NOT in playback (no clip open)." % STILL)
     elif a.what == "apply":
@@ -670,6 +687,9 @@ def main():
         say("  Roll IBIS is locked to 0 while Pitch/Yaw/X/Y remain active. To return to stock: ibis-roll-lock-putback (I17), or battery out for 10 seconds.")
     elif a.what == "ibis-roll-lock-putback":
         say("ibisroll_fx30_v1 is put back to stock (5-axis IBIS restored).")
+    if any(k in ("G19", "G20") for k in steps):
+        say("Higher bitrates (hbr_fx30_v1, 200/300 Mbps 4K Long-GOP; offline-emulated only, NOT yet run on physical FX30 hardware) %s."
+            % ("applied — use a V60/V90 or CFexpress Type A card" if applying else "put back to stock"))
     if "K5" in steps:
         say("THE 5.7K STATE IS APPLIED (not yet run on any FX30; please report exactly what happens).")
         say("  Expected: XAVC S 4K at 24p (25p on a PAL camera) records a 5760x3840 file; on the 100M record settings at about 300 Mbps, with")
