@@ -30,12 +30,21 @@
    ],
    "default": false,
    "text": "After an apply: one more read-only session in Movie (unplug, set Movie, plug in again). On the A7S III it corrected a glitchy live view; a short recording does the same. Nothing is written in it."
+  },
+  {
+   "name": "Third-party battery % + caution skip (battpct, offline-emulated)",
+   "args": [
+    "--batt-pct"
+   ],
+   "default": false,
+   "text": "Combine battpct_fx30_v1 (J36/J37 apply, J38 put back) with an open-gate apply/put back. OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
   }
  ],
  "extra": [
   "--no-screen",
   "--no-meta",
-  "--ddxbase"
+  "--ddxbase",
+  "--batt-pct"
  ],
  "modes": [
   {
@@ -217,6 +226,27 @@
     "ddxbase-putback"
    ],
    "text": "Put ddxbase_fx30_v1 back to stock (E17 commit word restored first, then D17 cave zeroed)."
+  },
+  {
+   "name": "Third-party battery % check (battpct)",
+   "args": [
+    "battpct-check"
+   ],
+   "text": "Read-only check of battpct_fx30_v1 (J36, zero writes): checks 7 guards and 6 instruction words for third-party battery percentage display & caution skip."
+  },
+  {
+   "name": "Third-party battery % apply (battpct)",
+   "args": [
+    "battpct"
+   ],
+   "text": "Show battery % and skip #0x3c3 caution for third-party batteries (battpct_fx30_v1: J36 check, J37 apply). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "Third-party battery % putback (battpct)",
+   "args": [
+    "battpct-putback"
+   ],
+   "text": "Put battpct_fx30_v1 back to stock (J38 restores stock third-party battery suppression and caution)."
   }
  ]
 }
