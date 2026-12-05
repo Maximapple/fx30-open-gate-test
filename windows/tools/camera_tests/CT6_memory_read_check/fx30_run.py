@@ -133,9 +133,16 @@ WRITE_STEPS = {
             "apply ibisroll_fx30_v1 (4-Axis Anamorphic IBIS Roll Lock: 5 words in cpapp-b.bin RAM; OFFLINE-EMULATED ONLY)"),
     "I17": ("libJit_fx30_I17.so", "c629d255687b603ac1c3b42d8543dd0e60651d88a78731f948b7e14817a85875",
             "put back ibisroll_fx30_v1 (restore stock 5-axis IBIS)"),
+    # J36 / J37 / J38: third-party battery % display & #0x3c3 caution skip (battpct_fx30_v1; OFFLINE-EMULATED ONLY - NOT YET RUN ON PHYSICAL HARDWARE)
+    "J36": ("libJit_fx30_J36.so", "ce98f91e8edbd10e8d1c0a239a3c92ff8d2e70e2aec71c103680a07478a9fef5",
+            "check (read-only) battpct_fx30_v1 (third-party battery % display and caution skip)"),
+    "J37": ("libJit_fx30_J37.so", "af23df66610dfd5d6de13f92431c6312c34055aeeb2941baf9325367a08ce6e7",
+            "apply battpct_fx30_v1 (show battery % and skip #0x3c3 caution for third-party batteries; OFFLINE-EMULATED ONLY)"),
+    "J38": ("libJit_fx30_J38.so", "64e9ea572ec1e8a0af07c5d1a235c8d9f7985f9f862f60573686ff5d2304dd62",
+            "put back battpct_fx30_v1 (restore stock third-party battery suppression and caution)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800, "J": 1600}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's
@@ -459,6 +466,7 @@ def run_helper(data):
     """What loading the uploaded bytes gives on a model FX30: the real AArch64 code in Unicorn if it is installed, else a canned text."""
     if WHICH in WRITE_STEPS:                        # the write libraries are emulated by helper_fx30/emu_fx30_write.py (and emu_fx30_flash.py); here only the session flow
         last = ("== level 15 verdict: READY: all guards and sites stock (canned)" if WHICH == "E15"
+                else "== level 36 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH == "J36"
                 else "== level 18 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH in ("F18", "V18")
                 else "DONE: every site holds the target bytes (canned)")
         text = "readcheck 1 level %s\neuid 0\n== level %s\n%s\n== done, bytes written before this line: 0\n" % (WHICH[1:], WHICH[1:], last)

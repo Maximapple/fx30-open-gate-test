@@ -74,6 +74,8 @@ The cause, read from a tester's dump and confirmed in the firmware: the FX30 set
 | `ddxbase_putback.cmd` | Puts `ddxbase_fx30_v1` back (`E17` commit words first, then `D17` caves zeroed) | Yes: memory only |
 | `ibis_roll_lock_apply.cmd` | **Optional (`OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE`):** 4-Axis Anamorphic IBIS Roll Lock (`ibisroll_fx30_v1`: `I16`, keeps Pitch/Yaw/X/Y active). Can also be combined via `--ibis-roll-lock` | **Yes: memory only** |
 | `ibis_roll_lock_putback.cmd` | Puts `ibisroll_fx30_v1` back to stock 5-axis IBIS (`I17`) (`OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE`) | Yes: memory only |
+| `battpct_apply.cmd` | **Optional (`OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE`):** shows battery % and skips `#0x3c3` caution for third-party batteries (`battpct_fx30_v1`: `J36` check, `J37` apply). Can also be combined via `--batt-pct` | **Yes: memory only** |
+| `battpct_putback.cmd` | Puts `battpct_fx30_v1` back to stock (`J38`) (`OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE`) | Yes: memory only |
 
 Nothing in this kit writes to the camera's firmware or to its settings.
 

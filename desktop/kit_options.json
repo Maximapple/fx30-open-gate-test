@@ -38,13 +38,22 @@
    ],
    "default": false,
    "text": "With an open-gate or screen apply/putback: also lock IBIS Roll axis (I16/I17, 4-axis Pitch/Yaw/X/Y only). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "Third-party battery % + caution skip (battpct, offline-emulated)",
+   "args": [
+    "--batt-pct"
+   ],
+   "default": false,
+   "text": "Combine battpct_fx30_v1 (J36/J37 apply, J38 put back) with an open-gate apply/put back. OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
   }
  ],
  "extra": [
   "--no-screen",
   "--no-meta",
   "--ddxbase",
-  "--ibis-roll-lock"
+  "--ibis-roll-lock",
+  "--batt-pct"
  ],
  "modes": [
   {
@@ -240,6 +249,27 @@
     "ibis-roll-lock-putback"
    ],
    "text": "Put the 4-Axis IBIS Roll Lock words back to stock 5-axis IBIS (I17)."
+  },
+  {
+   "name": "Third-party battery % check (battpct)",
+   "args": [
+    "battpct-check"
+   ],
+   "text": "Read-only check of battpct_fx30_v1 (J36, zero writes): checks 7 guards and 6 instruction words for third-party battery percentage display & caution skip."
+  },
+  {
+   "name": "Third-party battery % apply (battpct)",
+   "args": [
+    "battpct"
+   ],
+   "text": "Show battery % and skip #0x3c3 caution for third-party batteries (battpct_fx30_v1: J36 check, J37 apply). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "Third-party battery % putback (battpct)",
+   "args": [
+    "battpct-putback"
+   ],
+   "text": "Put battpct_fx30_v1 back to stock (J38 restores stock third-party battery suppression and caution)."
   }
  ]
 }
