@@ -69,6 +69,8 @@ The cause, read from a tester's dump and confirmed in the firmware: the FX30 set
 | `cardspeed_check.cmd` | **New, card-speed step:** says whether the camera's card-speed check is stock or off (see "No card-speed check") | No |
 | `cardspeed_apply.cmd` | **New, not run on any camera:** turns off the card-speed check (V90 for XAVC S-I, V60 for 200 Mbps ...), e.g. for an NVMe drive in a CFexpress Type A adapter. Independent of open gate | **Yes: memory only** |
 | `cardspeed_putback.cmd` | Puts the card-speed step back | Yes: memory only |
+| `cardspeed400_apply.cmd` | **Optional (`OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE`):** tiered V30/V60 safe card-speed cap `<= 400 Mbps` (`W36` check, `W37` apply; `contrib/fx30/cardspeed400`). Allows `<= 400 Mbps` profiles (XAVC HS/S 4K up to 280M/300M, XAVC S-I HD 89M–222M, XAVC S-I 4K 24p/25p/30p 240M–300M) on V30/V60 cards while keeping `500M–1200M` blocked. Independent of open gate; refuses if full-bypass `cardspeed` is already applied | **Yes: memory only** |
+| `cardspeed400_putback.cmd` | Puts the tiered `<= 400 Mbps` card-speed cap (`W38`) back to stock (`OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE`) | Yes: memory only |
 | `ddxbase_check.cmd` | **Optional, read-only:** checks all 6 guards, 133 cave words and 2 commit words of `ddxbase_fx30_v1` (`E15`) | No |
 | `ddxbase_apply.cmd` | **Optional, offline-emulated only (NOT yet run on a physical FX30):** open-gate dead/hot-pixel fix (`ddxbase_fx30_v1`: `E15` check, `D16` caves, `E16` atomic commit words). Can also be combined via `--ddxbase` | **Yes: memory only** |
 | `ddxbase_putback.cmd` | Puts `ddxbase_fx30_v1` back (`E17` commit words first, then `D17` caves zeroed) | Yes: memory only |
