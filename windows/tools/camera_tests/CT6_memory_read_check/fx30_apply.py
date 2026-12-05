@@ -124,12 +124,14 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "playback": ("P29",), "playback-putback": ("P30",), "switch-to-b": ("L6", "B5"), "switch-to-a": ("B6", "L5"),
          "flash": ("F19",), "flash-putback": ("F20",), "flash-check": ("F18",),
          "cardspeed": ("V19",), "cardspeed-putback": ("V20",), "cardspeed-check": ("V18",),
-         "ddxbase-check": ("E15",), "ddxbase": ("E15", "D16", "E16"), "ddxbase-putback": ("E17", "D17")}
+         "ddxbase-check": ("E15",), "ddxbase": ("E15", "D16", "E16"), "ddxbase-putback": ("E17", "D17"),
+         "brightmag-check": ("R36",), "brightmag": ("R36", "R37"), "brightmag-putback": ("R38",)}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
-INDEPENDENT = FLASH + CARDSPEED + DDXBASE        # steps that need only the identity lines of a saved check, not the open-gate sites stock
-READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check")
+BRIGHTMAG = ("brightmag", "brightmag-putback", "brightmag-check")
+INDEPENDENT = FLASH + CARDSPEED + DDXBASE + BRIGHTMAG        # steps that need only the identity lines of a saved check, not the open-gate sites stock
+READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check", "brightmag-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
 # putback: a put back that wrote nothing because another variant or state is in memory is followed by the others' put back, in this order
@@ -287,7 +289,7 @@ def step_outcome():
 # ------------------------------------------------------------ one USB session (one_session.py, 2026-11-29)
 
 NOT_READY_TEXT = b"fx30read fx30read_v2 check for ILME-FX30 6.01; read-only\n== summary\nVERDICT NOT READY (simulated)\n== done\n"
-ALSO_OK = {(k, o) for k in ("F18", "V18", "E15") for o in ("READY", "APPLIED")}      # the flash, card-speed, and ddxbase read-only checks
+ALSO_OK = {(k, o) for k in ("F18", "V18", "E15", "R36") for o in ("READY", "APPLIED")}      # the flash, card-speed, ddxbase, and brightmag read-only checks
 
 
 def check_ready(facts):
@@ -411,6 +413,7 @@ def main():
     ap.add_argument("--variant-b", action="store_true", help="with apply or putback: the sensor step's variant B (B5 / B6: first phase-detect row 145, read-out length 2020)")
     ap.add_argument("--57", dest="k57", action="store_true", help="with apply or putback: the 5.7K state (K5, K16, K19 / M19: a real 5760x3840 file, 300 Mbps, no B pictures). NOT RUN ON ANY FX30")
     ap.add_argument("--ddxbase", action="store_true", help="with apply or putback: also apply/put back ddxbase_fx30_v1 open-gate dead/hot-pixel fix (E15/D16/E16 or E17/D17; OFFLINE-EMULATED ONLY, NOT YET RUN ON A PHYSICAL FX30)")
+    ap.add_argument("--bright-mag", action="store_true", help="with apply or putback: also apply/put back brightmag_fx30_v1 Focus Magnifier during Bright Monitoring (R36/R37 or R38; OFFLINE-EMULATED ONLY, NOT YET RUN ON A PHYSICAL FX30)")
     a = ap.parse_args()
     if a.movie_check and a.no_movie_session:
         raise SystemExit("--movie-check and --no-movie-session say opposite things. Nothing was sent.")
@@ -431,13 +434,17 @@ def main():
         steps = tuple(K57.get(k, k) for k in steps)
     if a.ddxbase and a.what not in ("apply", "putback"):
         raise SystemExit("--ddxbase goes with apply or putback (or run ddxbase / ddxbase-putback / ddxbase-check standalone). Nothing was sent.")
+    if a.bright_mag and a.what not in ("apply", "putback"):
+        raise SystemExit("--bright-mag goes with apply or putback (or run brightmag / brightmag-putback / brightmag-check standalone). Nothing was sent.")
     with_screen = not a.no_screen
     if a.what in ("apply", "putback") and with_screen:
         steps = steps + STEPS["screen"] if a.what == "apply" else STEPS["screen-putback"] + steps
     if a.ddxbase:
         steps = steps + STEPS["ddxbase"] if a.what == "apply" else STEPS["ddxbase-putback"] + steps
+    if a.bright_mag:
+        steps = steps + STEPS["brightmag"] if a.what == "apply" else STEPS["brightmag-putback"] + steps
     switching = a.what in ("switch-to-b", "switch-to-a")
-    applying = a.what in ("apply", "screen", "playback", "ddxbase") or switching
+    applying = a.what in ("apply", "screen", "playback", "ddxbase", "brightmag") or switching
     closing = a.what in ("apply", "screen") or switching   # the closing read-only session in Movie: after the open-gate, screen or switch steps
     extra = [x for k in steps if a.what == "putback" for x in OTHER_PUTBACK.get(k, ())]
     for k in list(steps) + extra:                    # every library must be the pinned one before anything starts
@@ -500,6 +507,9 @@ def main():
     elif a.what == "ddxbase-check":
         say("This only READS the camera's memory: nothing is written.")
         say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what == "brightmag-check":
+        say("This only READS the camera's memory: nothing is written.")
+        say("Before you go on: a charged battery and %s." % STILL)
     else:
         say("This WRITES into the running camera's memory (not its firmware, not its settings).")
     if a.what in ("flash", "flash-putback"):
@@ -526,6 +536,11 @@ def main():
         say("  2 atomic 4-byte branch words at 0x723c8c and 0x825bb4 (E16) so mismatched open-gate 0x820/0x880/0x890/0x8c0/0x8d0 movie modes use")
         say("  Sony's full-sensor 0x8000 BASE defect table (factory + user Pixel Mapping) shifted for FX30's x_off % 4 == 2 slice alignment.")
         say("  A cold boot (battery out for 10 seconds) returns the camera to stock.")
+        say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what in ("brightmag", "brightmag-putback"):
+        say("Focus Magnifier during Bright Monitoring (brightmag_fx30_v1): OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.")
+        say("  Unlocks Focus Magnifier and MF Assist while Bright Monitoring is active (1 instruction in appFw.so).")
+        say("  A cold boot (battery out for 10 seconds) or brightmag-putback returns the camera to stock.")
         say("Before you go on: a charged battery and %s." % STILL)
     elif a.what in ("playback", "playback-putback"):
         say("The playback step is NEW and has NOT RUN ON ANY CAMERA. It changes four instructions of av-cam.bin (the kernel's AV code) and one")
@@ -653,6 +668,14 @@ def main():
         say("  To return to stock: ddxbase-putback (E17 then D17), or a cold boot (battery out for 10 seconds).")
     elif a.what == "ddxbase-putback":
         say("ddxbase_fx30_v1 is put back to stock (atomic commit word restored first, then cave zeroed).")
+    elif a.what == "brightmag-check":
+        which, f = step_outcome()
+        say("brightmag_fx30_v1 sites: %s (READY = stock, APPLIED = active, NOT READY = partial or foreign)." % (f or {}).get("outcome", "not read"))
+    elif a.what == "brightmag":
+        say("brightmag_fx30_v1 is applied in RAM (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE).")
+        say("  To return to stock: brightmag-putback (R38), or a cold boot (battery out for 10 seconds).")
+    elif a.what == "brightmag-putback":
+        say("brightmag_fx30_v1 is put back to stock.")
     if "K5" in steps:
         say("THE 5.7K STATE IS APPLIED (not yet run on any FX30; please report exactly what happens).")
         say("  Expected: XAVC S 4K at 24p (25p on a PAL camera) records a 5760x3840 file; on the 100M record settings at about 300 Mbps, with")

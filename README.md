@@ -72,6 +72,8 @@ The cause, read from a tester's dump and confirmed in the firmware: the FX30 set
 | `ddxbase_check.cmd` | **Optional, read-only:** checks all 6 guards, 133 cave words and 2 commit words of `ddxbase_fx30_v1` (`E15`) | No |
 | `ddxbase_apply.cmd` | **Optional, offline-emulated only (NOT yet run on a physical FX30):** open-gate dead/hot-pixel fix (`ddxbase_fx30_v1`: `E15` check, `D16` caves, `E16` atomic commit words). Can also be combined via `--ddxbase` | **Yes: memory only** |
 | `ddxbase_putback.cmd` | Puts `ddxbase_fx30_v1` back (`E17` commit words first, then `D17` caves zeroed) | Yes: memory only |
+| `brightmag_apply.cmd` | **Optional (`OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE`):** unlocks Focus Magnifier and MF Assist during Bright Monitoring (`brightmag_fx30_v1`: `R36` check, `R37` apply). Can also be combined via `--bright-mag` | **Yes: memory only** |
+| `brightmag_putback.cmd` | Puts `brightmag_fx30_v1` back to stock (`R38`) (`OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE`) | Yes: memory only |
 
 Nothing in this kit writes to the camera's firmware or to its settings.
 

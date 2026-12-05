@@ -30,12 +30,21 @@
    ],
    "default": false,
    "text": "After an apply: one more read-only session in Movie (unplug, set Movie, plug in again). On the A7S III it corrected a glitchy live view; a short recording does the same. Nothing is written in it."
+  },
+  {
+   "name": "Focus Magnifier during Bright Monitoring (brightmag, offline-emulated)",
+   "args": [
+    "--bright-mag"
+   ],
+   "default": false,
+   "text": "Combine brightmag_fx30_v1 (R36/R37 apply, R38 put back) with an open-gate apply/put back. OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
   }
  ],
  "extra": [
   "--no-screen",
   "--no-meta",
-  "--ddxbase"
+  "--ddxbase",
+  "--bright-mag"
  ],
  "modes": [
   {
@@ -217,6 +226,27 @@
     "ddxbase-putback"
    ],
    "text": "Put ddxbase_fx30_v1 back to stock (E17 commit word restored first, then D17 cave zeroed)."
+  },
+  {
+   "name": "Bright Monitoring Focus Magnifier check (brightmag)",
+   "args": [
+    "brightmag-check"
+   ],
+   "text": "Read-only check of brightmag_fx30_v1 (R36, zero writes): checks 4 guards and 1 instruction word for Focus Magnifier during Bright Monitoring."
+  },
+  {
+   "name": "Bright Monitoring Focus Magnifier apply (brightmag, offline-emulated)",
+   "args": [
+    "brightmag"
+   ],
+   "text": "Unlock Focus Magnifier and MF Assist while Bright Monitoring is active (brightmag_fx30_v1: R36 check, R37 apply). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "Bright Monitoring Focus Magnifier putback (brightmag)",
+   "args": [
+    "brightmag-putback"
+   ],
+   "text": "Put brightmag_fx30_v1 back to stock (R38 restores stock Bright Monitoring focus-magnification exclusion)."
   }
  ]
 }

@@ -128,9 +128,16 @@ WRITE_STEPS = {
             "apply ddxbase_fx30_v1 step 2 (2 atomic commit words at 0x723c8c and 0x825bb4)"),
     "E17": ("libJit_fx30_E17.so", "320206a0f7f9c5a177c901ee6378c708e463eb19ec60bb48fc4a9f2cee00d21e",
             "put back ddxbase_fx30_v1 step 1 (2 atomic commit words at 0x723c8c and 0x825bb4 back to stock)"),
+    # R36 / R37 / R38: Focus Magnifier during Bright Monitoring (brightmag_fx30_v1; OFFLINE-EMULATED ONLY - NOT YET RUN ON PHYSICAL HARDWARE)
+    "R36": ("libJit_fx30_R36.so", "9e57f51cf73a9854b28d525050e898810e37e11465b4d011360f90b9ac88b6df",
+            "check (read-only) brightmag_fx30_v1 (Focus Magnifier during Bright Monitoring)"),
+    "R37": ("libJit_fx30_R37.so", "b2a410e5db42219b0e58b1680834179cc3fbb26b26f20effa348ad95d4cb3282",
+            "apply brightmag_fx30_v1 (unlock Focus Magnifier during Bright Monitoring; OFFLINE-EMULATED ONLY)"),
+    "R38": ("libJit_fx30_R38.so", "e2305f1ee60561d0af2f5a92f415a23a7f775686702cb527dbfe13e419ca7c2f",
+            "put back brightmag_fx30_v1 (restore stock Bright Monitoring focus-magnification exclusion)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "R": 1700}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's
@@ -454,6 +461,7 @@ def run_helper(data):
     """What loading the uploaded bytes gives on a model FX30: the real AArch64 code in Unicorn if it is installed, else a canned text."""
     if WHICH in WRITE_STEPS:                        # the write libraries are emulated by helper_fx30/emu_fx30_write.py (and emu_fx30_flash.py); here only the session flow
         last = ("== level 15 verdict: READY: all guards and sites stock (canned)" if WHICH == "E15"
+                else "== level 36 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH == "R36"
                 else "== level 18 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH in ("F18", "V18")
                 else "DONE: every site holds the target bytes (canned)")
         text = "readcheck 1 level %s\neuid 0\n== level %s\n%s\n== done, bytes written before this line: 0\n" % (WHICH[1:], WHICH[1:], last)
