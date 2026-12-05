@@ -128,9 +128,16 @@ WRITE_STEPS = {
             "apply ddxbase_fx30_v1 step 2 (2 atomic commit words at 0x723c8c and 0x825bb4)"),
     "E17": ("libJit_fx30_E17.so", "320206a0f7f9c5a177c901ee6378c708e463eb19ec60bb48fc4a9f2cee00d21e",
             "put back ddxbase_fx30_v1 step 1 (2 atomic commit words at 0x723c8c and 0x825bb4 back to stock)"),
+    # W36 / W37 / W38: tiered V30/V60 safe card-speed cap <= 400 Mbps (cardspeed400_fx30_v1; OFFLINE-EMULATED ONLY - NOT YET RUN ON PHYSICAL HARDWARE)
+    "W36": ("libJit_fx30_W36.so", "0a6ef70859b14c81185eade610c71195cb0a330fcc542ab7780d56aa6ec4d01e",
+            "check (read-only) cardspeed400_fx30_v1: code + data guards and all 10 sites, no write"),
+    "W37": ("libJit_fx30_W37.so", "e4646f8abd3c7b87125e1a1963895d769efe455756d879185da4f47fdbaa276f",
+            "apply cardspeed400_fx30_v1 (allow <= 400 Mbps on V30/V60; keep 500M-1200M blocked; OFFLINE-EMULATED ONLY)"),
+    "W38": ("libJit_fx30_W38.so", "441931aa2e275045c09561716f6832ac0e4fcdd4c7ea40bb9dad1f95a5024707",
+            "put back cardspeed400_fx30_v1"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "W": 1500}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's
@@ -454,6 +461,7 @@ def run_helper(data):
     """What loading the uploaded bytes gives on a model FX30: the real AArch64 code in Unicorn if it is installed, else a canned text."""
     if WHICH in WRITE_STEPS:                        # the write libraries are emulated by helper_fx30/emu_fx30_write.py (and emu_fx30_flash.py); here only the session flow
         last = ("== level 15 verdict: READY: all guards and sites stock (canned)" if WHICH == "E15"
+                else "== level 36 verdict: READY: all guards match 6.01 and all sites hold stock bytes (canned)" if WHICH == "W36"
                 else "== level 18 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH in ("F18", "V18")
                 else "DONE: every site holds the target bytes (canned)")
         text = "readcheck 1 level %s\neuid 0\n== level %s\n%s\n== done, bytes written before this line: 0\n" % (WHICH[1:], WHICH[1:], last)

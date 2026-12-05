@@ -124,12 +124,14 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "playback": ("P29",), "playback-putback": ("P30",), "switch-to-b": ("L6", "B5"), "switch-to-a": ("B6", "L5"),
          "flash": ("F19",), "flash-putback": ("F20",), "flash-check": ("F18",),
          "cardspeed": ("V19",), "cardspeed-putback": ("V20",), "cardspeed-check": ("V18",),
+         "cardspeed400-check": ("W36",), "cardspeed400": ("W36", "W37"), "cardspeed400-putback": ("W38",),
          "ddxbase-check": ("E15",), "ddxbase": ("E15", "D16", "E16"), "ddxbase-putback": ("E17", "D17")}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
+CARDSPEED400 = ("cardspeed400", "cardspeed400-putback", "cardspeed400-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
-INDEPENDENT = FLASH + CARDSPEED + DDXBASE        # steps that need only the identity lines of a saved check, not the open-gate sites stock
-READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check")
+INDEPENDENT = FLASH + CARDSPEED + CARDSPEED400 + DDXBASE        # steps that need only the identity lines of a saved check, not the open-gate sites stock
+READ_ONLY = ("flash-check", "cardspeed-check", "cardspeed400-check", "ddxbase-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
 # putback: a put back that wrote nothing because another variant or state is in memory is followed by the others' put back, in this order
@@ -287,7 +289,7 @@ def step_outcome():
 # ------------------------------------------------------------ one USB session (one_session.py, 2026-11-29)
 
 NOT_READY_TEXT = b"fx30read fx30read_v2 check for ILME-FX30 6.01; read-only\n== summary\nVERDICT NOT READY (simulated)\n== done\n"
-ALSO_OK = {(k, o) for k in ("F18", "V18", "E15") for o in ("READY", "APPLIED")}      # the flash, card-speed, and ddxbase read-only checks
+ALSO_OK = {(k, o) for k in ("F18", "V18", "E15", "W36") for o in ("READY", "APPLIED")}      # the flash, card-speed, ddxbase, and cardspeed400 read-only checks
 
 
 def check_ready(facts):
@@ -497,6 +499,9 @@ def main():
     elif a.what == "cardspeed-check":
         say("This only READS the camera's memory: nothing is written.")
         say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what == "cardspeed400-check":
+        say("This only READS the camera's memory: nothing is written.")
+        say("Before you go on: a charged battery and %s." % STILL)
     elif a.what == "ddxbase-check":
         say("This only READS the camera's memory: nothing is written.")
         say("Before you go on: a charged battery and %s." % STILL)
@@ -518,6 +523,12 @@ def main():
         say("  the camera to stock.")
         say("While it is applied the camera lets you record any movie setting on any card it accepts. A card that is too slow fills the")
         say("  camera's buffer and the camera stops the recording with its own card-write message; the clip up to that point is normally kept.")
+        say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what in ("cardspeed400", "cardspeed400-putback"):
+        say("TIERED SAFE CARD-SPEED CAP <= 400 Mbps (cardspeed400_fx30_v1): OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.")
+        say("  Allows <= 400 Mbps profiles (XAVC HS/S 4K up to 280M/300M, XAVC S-I HD 89M-222M, XAVC S-I 4K 24p/25p/30p 240M-300M) on V30/V60 cards,")
+        say("  while keeping >= 500 Mbps modes (XAVC S-I 4K 50p 500M, 60p 600M, S&Q 4K 120p 1000M-1200M, dual-slot) blocked by the camera's own speed check.")
+        say("  Refuses if full-bypass cardspeed (V19) is already applied. A cold boot (battery out for 10 seconds) or cardspeed400-putback returns to stock.")
         say("Before you go on: a charged battery and %s." % STILL)
     elif a.what in ("ddxbase", "ddxbase-putback"):
         say("The open-gate dead/hot-pixel fix (ddxbase_fx30_v1) is OFFLINE-EMULATED ONLY and has NOT YET RUN ON A PHYSICAL FX30")
@@ -644,6 +655,15 @@ def main():
         say("To return to stock: cardspeed_putback, or battery out for 10 seconds.")
     elif a.what == "cardspeed-putback":
         say("The card-speed step is put back: the camera checks the card's speed again at the next card mount or movie-setting change.")
+    elif a.what == "cardspeed400-check":
+        which, f = step_outcome()
+        say("cardspeed400_fx30_v1 sites: %s (READY = stock, APPLIED = <= 400M cap active, NOT READY = partial or foreign)." % (f or {}).get("outcome", "not read"))
+    elif a.what == "cardspeed400":
+        say("cardspeed400_fx30_v1 is applied in RAM (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE).")
+        say("  Take the card out and put it back (or switch File Format) so the camera re-evaluates slot speed.")
+        say("  To return to stock: cardspeed400-putback (W38), or a cold boot (battery out for 10 seconds).")
+    elif a.what == "cardspeed400-putback":
+        say("cardspeed400_fx30_v1 is put back to stock.")
     elif a.what == "ddxbase-check":
         which, f = step_outcome()
         say("ddxbase_fx30_v1 sites: %s (READY = stock, APPLIED = active, NOT READY = partial or foreign)." % (f or {}).get("outcome", "not read"))

@@ -198,6 +198,27 @@
    "text": "put back only the card-speed step (the check returns at the next card mount or movie-setting change)."
   },
   {
+   "name": "Cardspeed 400M check (read-only)",
+   "args": [
+    "cardspeed400-check"
+   ],
+   "text": "READ-ONLY check (W36) for cardspeed400_fx30_v1: inspects libmpr.so code and data guards and all 10 sites. Zero writes."
+  },
+  {
+   "name": "Cardspeed 400M apply (V30/V60 cap <= 400 Mbps)",
+   "args": [
+    "cardspeed400"
+   ],
+   "text": "OPTIONAL (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE): allow <= 400 Mbps modes on V30/V60 cards (XAVC HS/S 4K up to 280M/300M, S-I HD 89M-222M, S-I 4K 24p/25p/30p 240M-300M) while keeping 500M-1200M blocked (W36 check, W37 apply)."
+  },
+  {
+   "name": "Cardspeed 400M putback",
+   "args": [
+    "cardspeed400-putback"
+   ],
+   "text": "Put cardspeed400_fx30_v1 back to stock (W38)."
+  },
+  {
    "name": "Dead/hot-pixel fix check (read-only)",
    "args": [
     "ddxbase-check"
