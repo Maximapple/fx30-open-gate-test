@@ -38,13 +38,22 @@
    ],
    "default": false,
    "text": "With an open-gate or screen apply/putback: also lock IBIS Roll axis (I16/I17, 4-axis Pitch/Yaw/X/Y only). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "Focus Magnifier during Bright Monitoring (brightmag, offline-emulated)",
+   "args": [
+    "--bright-mag"
+   ],
+   "default": false,
+   "text": "Combine brightmag_fx30_v1 (R36/R37 apply, R38 put back) with an open-gate apply/put back. OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
   }
  ],
  "extra": [
   "--no-screen",
   "--no-meta",
   "--ddxbase",
-  "--ibis-roll-lock"
+  "--ibis-roll-lock",
+  "--bright-mag"
  ],
  "modes": [
   {
@@ -240,6 +249,27 @@
     "ibis-roll-lock-putback"
    ],
    "text": "Put the 4-Axis IBIS Roll Lock words back to stock 5-axis IBIS (I17)."
+  },
+  {
+   "name": "Bright Monitoring Focus Magnifier check (brightmag)",
+   "args": [
+    "brightmag-check"
+   ],
+   "text": "Read-only check of brightmag_fx30_v1 (R36, zero writes): checks 4 guards and 1 instruction word for Focus Magnifier during Bright Monitoring."
+  },
+  {
+   "name": "Bright Monitoring Focus Magnifier apply (brightmag, offline-emulated)",
+   "args": [
+    "brightmag"
+   ],
+   "text": "Unlock Focus Magnifier and MF Assist while Bright Monitoring is active (brightmag_fx30_v1: R36 check, R37 apply). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "Bright Monitoring Focus Magnifier putback (brightmag)",
+   "args": [
+    "brightmag-putback"
+   ],
+   "text": "Put brightmag_fx30_v1 back to stock (R38 restores stock Bright Monitoring focus-magnification exclusion)."
   }
  ]
 }
