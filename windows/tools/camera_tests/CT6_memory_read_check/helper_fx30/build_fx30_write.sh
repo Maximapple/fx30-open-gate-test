@@ -13,6 +13,7 @@
 # without the heights (--no-meta), S = the rear screen and De-Squeeze Display words (16/17), P = the optional playback decoder (29/30).
 # No L13/L14: the FX30's stock raw write buffer unit holds the 3976-row stage (modding/FX30_PORT_DMM_SIZE.md).
 set -e
+MODE="${1:-}"
 H="$(cd "$(dirname "$0")" && pwd)"
 if [ -n "${FX30_LIBSENCORE:-}" ]; then
   SEN="$FX30_LIBSENCORE"
@@ -31,6 +32,7 @@ CC=("$PY" -m ziglang cc -target aarch64-linux-gnu -std=gnu11 -O1 -Wall -Wextra -
     -fno-stack-protector -fno-builtin -fno-asynchronous-unwind-tables -Wl,-soname,libJit.so -Wl,--no-undefined -Wl,-z,now -g0 -s -Wl,-z,max-page-size=4096)
 MODE="${1:-}"
 if [ "$MODE" != "--only-ddxbase" ] && [ "$MODE" != "--only-ibisroll" ]; then
+if [ "$MODE" != "--only-ddxbase" ] && [ "$MODE" != "--only-nroff" ]; then
 for L in 5 6; do
   "${CC[@]}" -DLEVEL=$L '-DSITES_H="expected_sites_ogsq_fx30_v2.h"' '-DDESIGN_LABEL="ogsq_fx30_v2"' -DIMAGER=0x13bd0d8UL -DCTRL_DRVPARAM=0x690U -DREC=0x160U \
     readcheck.c "$SEN" -o "$H/libJit_fx30_L$L.so"
@@ -68,6 +70,7 @@ done
 fi
 if [ "$MODE" != "--only-ibisroll" ]; then
 # Open-gate dead/hot-pixel fix (ddxbase_fx30_v1): read-only check (E15), cave (D16/D17), single atomic commit word (E16/E17).
+if [ "$MODE" != "--only-nroff" ]; then
 "${CC[@]}" -Wno-unused-function -Wno-unused-const-variable -Wno-unused-variable -DDUMP=0 \
   -I "$H/../helper" -I "$H" "$H/ddxbase_check.c" "$SEN" -o "$H/libJit_fx30_E15.so"
 for L in 16 17; do
@@ -79,6 +82,13 @@ if [ "$MODE" != "--only-ddxbase" ]; then
 # 4-Axis Anamorphic IBIS Roll Lock (ibisroll_fx30_v1): apply (I16), put back (I17).
 for L in 16 17; do
   "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_ibisroll_fx30_v1.h"' readcheck.c "$SEN" -o "$H/libJit_fx30_I$L.so"
+# Video noise-reduction off levers: Y=nrvoff (temporal 3DNR), U=nrsoff (spatial CamNrOnOff), Z=lim28off (LIM28), Q=nrslim28off (spatial+LIM28).
+if [ "$MODE" != "--only-ddxbase" ]; then
+for P in "Y nrvoff" "U nrsoff" "Z lim28off" "Q nrslim28off"; do
+  set -- $P
+  for L in 16 17; do
+    "${CC[@]}" -DLEVEL=$L "-DWORDS_H=\"expected_words_$2_fx30_v1.h\"" readcheck.c "$SEN" -o "$H/libJit_fx30_$1$L.so"
+  done
 done
 fi
 cd "$H"
@@ -91,4 +101,8 @@ elif [ "$MODE" = "--only-ibisroll" ]; then
   for N in I16 I17; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
 else
   for N in L5 L6 B5 B6 L16 L17 L19 L20 N19 N20 S16 S17 P29 P30 K5 K6 K16 K17 K19 K20 M19 E15 D16 D17 E16 E17 I16 I17; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
+elif [ "$MODE" = "--only-nroff" ]; then
+  for N in Y16 Y17 U16 U17 Z16 Z17 Q16 Q17; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
+else
+  for N in L5 L6 B5 B6 L16 L17 L19 L20 N19 N20 S16 S17 P29 P30 K5 K6 K16 K17 K19 K20 M19 E15 D16 D17 E16 E17 Y16 Y17 U16 U17 Z16 Z17 Q16 Q17; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
 fi
