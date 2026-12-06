@@ -133,9 +133,23 @@ WRITE_STEPS = {
             "apply ibisroll_fx30_v1 (4-Axis Anamorphic IBIS Roll Lock: 5 words in cpapp-b.bin RAM; OFFLINE-EMULATED ONLY)"),
     "I17": ("libJit_fx30_I17.so", "c629d255687b603ac1c3b42d8543dd0e60651d88a78731f948b7e14817a85875",
             "put back ibisroll_fx30_v1 (restore stock 5-axis IBIS)"),
+    # d43..d45: De-Squeeze AF & Tracking Box Fix + HDMI r0==2 rect gate (desqueeze_af_fx30_v1; OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)
+    "d43": ("libJit_fx30_dsq43.so", "f8c449508b92a27aa7cbe9cba973be1537f1ad17f935cc661373e2ec253c5248",
+            "check (read-only) desqueeze_af_fx30_v1: all 6 guards and 96 sites, no write (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
+    "d44": ("libJit_fx30_dsq44.so", "cf724955a2042035d52e5d23dd875ec68cc96eabfbf84ed4bf9d1d2b967d4b06",
+            "apply desqueeze_af_fx30_v1 (De-Squeeze AF & Tracking box rescaling + HDMI r0==2 rect gate; OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
+    "d45": ("libJit_fx30_dsq45.so", "aa8b9517b018ba91155b54d5ff24d21f03098d859696bff86d708eb113fd8275",
+            "put back desqueeze_af_fx30_v1 (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
+    # d46..d48: 1.7x (code 5) & 1.8x (code 6) Anamorphic De-Squeeze Ratios (anamorphic_17_18x_fx30_v1; OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)
+    "d46": ("libJit_fx30_dsq46.so", "159fa6bee8bc69030bf5244b1c7955b2e7c39a36ed57aca6c66b20e1a455fd53",
+            "check (read-only) anamorphic_17_18x_fx30_v1: all 8 guards and 90 sites, no write (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
+    "d47": ("libJit_fx30_dsq47.so", "c63b9c59e95543e3e99d5763144b6daf04d8daff226bdd9a51c85582ff0d5897",
+            "apply anamorphic_17_18x_fx30_v1 (add codes 5=1.7x & 6=1.8x on LCD & HDMI alongside stock 1..4; OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
+    "d48": ("libJit_fx30_dsq48.so", "7c67c13d465cab728920f3eced997a4d64243096ab1557e98650fcf9a7c472a6",
+            "put back anamorphic_17_18x_fx30_v1 (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800, "d": 3300}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's
@@ -688,7 +702,7 @@ def main():
     ap.add_argument("--remove-library", metavar="SHA256", help="a libJit.so left on the camera's service partition that is none of this kit's: delete it first, "
                                                                "only if its SHA-256 is this (a library of this kit, v1 or v2, is deleted without being named)")
     ap.add_argument("--firmware-shown")
-    ap.add_argument("--writes-memory", action="store_true", help="needed for a write step (L5, L6, B5, B6, L16, L17, L19, L20, N19, S16, S17, P29, P30, K5, K6, K16, K17, K19, K20, M19): it changes the running camera's memory")
+    ap.add_argument("--writes-memory", action="store_true", help="needed for a write step (L5..E17, d43..d48): it changes the running camera's memory")
     a = ap.parse_args()
     if a.which in WRITE_STEPS and a.go and not (a.dry_run or a.selftest) and not a.writes_memory:
         raise SystemExit("%s is a write step: %s. It needs --writes-memory as well. Use fx30_apply.py. Nothing was sent." % (a.which, WRITE_STEPS[a.which][2]))
