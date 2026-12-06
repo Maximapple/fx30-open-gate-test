@@ -38,13 +38,41 @@
    ],
    "default": false,
    "text": "With an open-gate or screen apply/putback: also lock IBIS Roll axis (I16/I17, 4-axis Pitch/Yaw/X/Y only). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "Temporal NR off (3DNR)",
+   "args": [
+    "--nrv-off"
+   ],
+   "default": false,
+   "text": "Combine temporal 3DNR bypass (Y16/Y17) with an apply/put back, or pick specific NR switches for nr-off (OFFLINE-EMULATED ONLY)."
+  },
+  {
+   "name": "Spatial NR off (CamNrs)",
+   "args": [
+    "--nrs-off"
+   ],
+   "default": false,
+   "text": "Combine spatial NR bypass (U16/U17, or Q16/Q17 with LIM28) with an apply/put back, or pick specific NR switches (OFFLINE-EMULATED ONLY)."
+  },
+  {
+   "name": "High-ISO limiter off (LIM28)",
+   "args": [
+    "--lim28-off"
+   ],
+   "default": false,
+   "text": "Combine high-ISO LIM28 spatial clamping bypass (Z16/Z17, or Q16/Q17 with spatial NR) with an apply/put back (OFFLINE-EMULATED ONLY)."
   }
  ],
  "extra": [
   "--no-screen",
   "--no-meta",
   "--ddxbase",
-  "--ibis-roll-lock"
+  "--ibis-roll-lock",
+  "--nr-off",
+  "--nrv-off",
+  "--nrs-off",
+  "--lim28-off"
  ],
  "modes": [
   {
@@ -240,6 +268,38 @@
     "ibis-roll-lock-putback"
    ],
    "text": "Put the 4-Axis IBIS Roll Lock words back to stock 5-axis IBIS (I17)."
+  },
+  {
+   "name": "Noise reduction off (temporal + spatial)",
+   "args": [
+    "nr-off"
+   ],
+   "text": "OFFLINE-EMULATED ONLY (NOT YET RUN ON A PHYSICAL FX30): disable temporal 3DNR (Y16) and spatial NR CamNrs (U16) in video. Works standalone or on top of open gate."
+  },
+  {
+   "name": "Put back noise reduction (temporal + spatial)",
+   "args": [
+    "nr-putback"
+   ],
+   "text": "Put temporal 3DNR and spatial NR back to stock (U17, Y17)."
+  },
+  {
+   "name": "Noise reduction off (temporal + spatial + LIM28)",
+   "args": [
+    "nr-off",
+    "--nr-off",
+    "--lim28-off"
+   ],
+   "text": "OFFLINE-EMULATED ONLY (NOT YET RUN ON A PHYSICAL FX30): disable temporal 3DNR (Y16), spatial NR and high-ISO LIM28 limiter (Q16) in video."
+  },
+  {
+   "name": "Put back noise reduction (temporal + spatial + LIM28)",
+   "args": [
+    "nr-putback",
+    "--nr-off",
+    "--lim28-off"
+   ],
+   "text": "Put temporal 3DNR, spatial NR and high-ISO LIM28 limiter back to stock (Q17, Y17)."
   }
  ]
 }

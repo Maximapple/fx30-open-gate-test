@@ -148,6 +148,10 @@ def regions(name):
         return ((0xB79DC0, 0xB79FD4),), ((0xB79DB0, 0xB79DC0), (0xB79FD4, 0xB79FE4))
     if name == "ddxbase_fx30_commit_v1":
         return ((0x723C8C, 0x723C90), (0x825BB4, 0x825BB8)), ((0x723C7C, 0x723C8C), (0x723C90, 0x723CA0), (0x825BA4, 0x825BB4), (0x825BB8, 0x825BC8))
+    if name == "nrvoff_fx30_v1":
+        return ((0x155D6CC, 0x155D6D0),), ((0x46C734, 0x46C738), (0x46C744, 0x46C752), (0x155D6C8, 0x155D6D4))
+    if name in ("nrsoff_fx30_v1", "lim28off_fx30_v1", "nrslim28off_fx30_v1"):
+        return ((0x1B3DF98, 0x1B3DF9C),), ((0x88FFEA, 0x88FFF2), (0x343FDE, 0x343FE2), (0x34E3BC, 0x34E3C4), (0x1B3DF9C, 0x1B3DFA0))
     r = json.loads(LCD_REGIONS.read_text(encoding="utf8"))[name]
     return tuple((int(a, 16), int(b, 16)) for a, b in r["sites"]), tuple((int(a, 16), int(b, 16)) for a, b in r["guards"])
 
@@ -161,12 +165,10 @@ def words_header(name):
     within = lambda a, n, rs: any(lo <= a and a + n <= hi for lo, hi in rs)
     assert sites and all(len(o) == len(n) == 4 and o != n and a % 4 == 0 and within(a, 4, site_regions) for a, o, n in sites), name
     assert guards and all(0 < len(b) <= 16 and within(a, len(b), site_regions + guard_only) for a, b in guards), name
-    for a, o, _ in sites:                                  # words inside the loaded image: the file's bytes
-        if BASE <= a < IMAGE_END:
-            assert IMAGE[a - BASE:a - BASE + 4] == o
+    for a, o, _ in sites:                                  # words inside the loaded image: the file's bytes (or zero in BSS)
+        assert (IMAGE[a - BASE:a - BASE + 4] == o) if (BASE <= a < IMAGE_END) else (o == b"\0" * 4)
     for a, b in guards:
-        if BASE <= a < IMAGE_END:
-            assert IMAGE[a - BASE:a - BASE + len(b)] == b
+        assert (IMAGE[a - BASE:a - BASE + len(b)] == b) if (BASE <= a < IMAGE_END) else (b == b"\0" * len(b))
     assert not any(a < sa + 4 and sa < a + len(b) for a, b in guards for sa, _, _ in sites), "a guard overlaps a site"
     out = [HEAD % name, "/* Words of the coprocessor's tables (cpapp-b.bin 6.01): %d site(s), %d guard(s). */" % (len(sites), len(guards)),
            '#define WORDS_DESIGN "%s"' % name, "struct ram_word { u32 address; u8 stock[4]; u8 changed[4]; };", "static const struct ram_word ram_words[] = {"]
@@ -343,4 +345,6 @@ if __name__ == "__main__":
             print("mp header", n, mp_header(n))
     for n in ("ddxbase_fx30_cave_v1", "ddxbase_fx30_commit_v1"):
         print("words header, ddxbase %s:" % n, words_header(n))
+    for n in ("nrvoff_fx30_v1", "nrsoff_fx30_v1", "lim28off_fx30_v1", "nrslim28off_fx30_v1"):
+        print("words header, NR %s:" % n, words_header(n))
     print("check header, ddxbase:", ddxbase_check_header())

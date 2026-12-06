@@ -133,9 +133,28 @@ WRITE_STEPS = {
             "apply ibisroll_fx30_v1 (4-Axis Anamorphic IBIS Roll Lock: 5 words in cpapp-b.bin RAM; OFFLINE-EMULATED ONLY)"),
     "I17": ("libJit_fx30_I17.so", "c629d255687b603ac1c3b42d8543dd0e60651d88a78731f948b7e14817a85875",
             "put back ibisroll_fx30_v1 (restore stock 5-axis IBIS)"),
+    # Video noise-reduction control levers (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE):
+    # Y=nrvoff (CamNrv temporal 3DNR bypass, 0x155d6cc), U=nrsoff (CamNrOnOff spatial NR bypass, 0x1b3df98),
+    # Z=lim28off (S_LIM28_ONOFF high-ISO limiter bypass, 0x1b3df98), Q=nrslim28off (combined spatial + LIM28).
+    "Y16": ("libJit_fx30_Y16.so", "6fb6e30b8b4aea708bcceaaceeeff964fcdf43e6d46d327d3487f6ee46157004",
+            "apply temporal 3DNR bypass nrvoff_fx30_v1 (CamNrv mode 1, byte 0x155d6cd -> 1)"),
+    "Y17": ("libJit_fx30_Y17.so", "512ae9b2e4078af1ba661d0974628d1d2bc44bf3f2ff8c6f47c3599b605173d2",
+            "put back temporal 3DNR bypass nrvoff_fx30_v1"),
+    "U16": ("libJit_fx30_U16.so", "ff98536310dc241c3e3be6e08c69f76934de3b91612a7f37e05dea8a38d19d07",
+            "apply spatial NR bypass nrsoff_fx30_v1 (CamNrOnOff byte 0x1b3df99 -> 1)"),
+    "U17": ("libJit_fx30_U17.so", "1b1c7aaa851d8696a8444931cf9afdc771a360200752568cd80cc2837424670a",
+            "put back spatial NR bypass nrsoff_fx30_v1"),
+    "Z16": ("libJit_fx30_Z16.so", "17c2ec9a499b861ce71c8b6b9647db166c8a8343eeb2653f17662c01c471d391",
+            "apply high-ISO LIM28 limiter bypass lim28off_fx30_v1 (S_LIM28_ONOFF byte 0x1b3df9b -> 1)"),
+    "Z17": ("libJit_fx30_Z17.so", "a5e6b27c440aca4319e05fbb204781b4a13fbbdc52db2393891fa2746bc1c3f7",
+            "put back high-ISO LIM28 limiter bypass lim28off_fx30_v1"),
+    "Q16": ("libJit_fx30_Q16.so", "571a38a25236c49fe188ceac16daa5dcfff16d2a53347ce3806f79e44189efb1",
+            "apply spatial NR + LIM28 bypass nrslim28off_fx30_v1 (0x1b3df99 and 0x1b3df9b -> 1)"),
+    "Q17": ("libJit_fx30_Q17.so", "1834a95333d948dc270d23aed2dc09c90c3d2ff1b267cdd203499f085daa3ec2",
+            "put back spatial NR + LIM28 bypass nrslim28off_fx30_v1"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800, "Y": 1900, "U": 2000, "Z": 2100, "Q": 2200}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's
@@ -688,7 +707,7 @@ def main():
     ap.add_argument("--remove-library", metavar="SHA256", help="a libJit.so left on the camera's service partition that is none of this kit's: delete it first, "
                                                                "only if its SHA-256 is this (a library of this kit, v1 or v2, is deleted without being named)")
     ap.add_argument("--firmware-shown")
-    ap.add_argument("--writes-memory", action="store_true", help="needed for a write step (L5, L6, B5, B6, L16, L17, L19, L20, N19, S16, S17, P29, P30, K5, K6, K16, K17, K19, K20, M19): it changes the running camera's memory")
+    ap.add_argument("--writes-memory", action="store_true", help="needed for a write step (L5, L6, B5, B6, L16, L17, L19, L20, N19, S16, S17, P29, P30, K5, K6, K16, K17, K19, K20, M19, D16, D17, E16, E17, Y16, Y17, U16, U17, Z16, Z17, Q16, Q17): it changes the running camera's memory")
     a = ap.parse_args()
     if a.which in WRITE_STEPS and a.go and not (a.dry_run or a.selftest) and not a.writes_memory:
         raise SystemExit("%s is a write step: %s. It needs --writes-memory as well. Use fx30_apply.py. Nothing was sent." % (a.which, WRITE_STEPS[a.which][2]))

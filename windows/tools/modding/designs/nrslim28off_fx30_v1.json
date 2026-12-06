@@ -1,0 +1,39 @@
+{
+ "design": "nrslim28off_fx30_v1",
+ "build": "fx30_601",
+ "camera": "ILME-FX30 (FX30), firmware 6.01",
+ "kind": "ram_words",
+ "title": "Spatial NR (CamNrOnOff) + high-ISO LIM28 bypass together on shared 32-bit flag word",
+ "artifact_sha256": "2877ba56332e9157bfea7610b2ac8561e6edfbea9c26ff8bafa0531f8fe3a247",
+ "sites": [
+  {
+   "ram_address": "0x1b3df98",
+   "old": "00000000",
+   "new": "00010001",
+   "what": "CAMNR byte (+1, 0x1b3df99) = 1 and LIM28 byte (+3, 0x1b3df9b) = 1 on shared 32-bit BSS word"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x88ffea",
+   "bytes": "4df62066c0f2b316",
+   "what": "CAMNRS setup loading flag_block base 0x1b3de20 into r6"
+  },
+  {
+   "ram_address": "0x343fde",
+   "bytes": "99f87911",
+   "what": "CAMNRS::job_YC_CalcParam reading [sb, #0x179] (CamNrOnOff)"
+  },
+  {
+   "ram_address": "0x34e3bc",
+   "bytes": "91f87b01012801d1",
+   "what": "LIM28 calculation reading [r1, #0x17b] (S_LIM28_ONOFF)"
+  },
+  {
+   "ram_address": "0x1b3df9c",
+   "bytes": "00000000",
+   "what": "adjacent BSS word after CAMNR/LIM28 flag word"
+  }
+ ],
+ "restore": "put back word to 00000000, or a cold boot (battery out for 10 seconds)"
+}

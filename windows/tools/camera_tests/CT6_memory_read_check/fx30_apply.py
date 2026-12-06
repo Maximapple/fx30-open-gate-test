@@ -10,6 +10,7 @@
   python fx30_apply.py flash | flash-putback | flash-check  [--dry-run]   (NOT RUN ON ANY CAMERA: an external flash with the electronic shutter)
   python fx30_apply.py cardspeed | cardspeed-putback | cardspeed-check  [--dry-run]   (NOT RUN ON ANY CAMERA: no card-speed check, e.g. V90 for S-I)
   python fx30_apply.py ddxbase | ddxbase-putback | ddxbase-check  [--dry-run]   (OFFLINE-EMULATED ONLY, NOT YET RUN ON A PHYSICAL FX30: open-gate dead/hot-pixel fix)
+  python fx30_apply.py nr-off | nr-putback [--nr-off] [--nrv-off] [--nrs-off] [--lim28-off] [--dry-run]   (OFFLINE-EMULATED ONLY: video NR off)
   every one also takes --selftest (each step's self-test, nothing sent), --replug and --movie-check (below)
 
 ONE USB SESSION (2026-11-29): every step of a run goes to the camera in ONE service session (one_session.py): one wait for the camera as a
@@ -125,12 +126,14 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "flash": ("F19",), "flash-putback": ("F20",), "flash-check": ("F18",),
          "cardspeed": ("V19",), "cardspeed-putback": ("V20",), "cardspeed-check": ("V18",),
          "ddxbase-check": ("E15",), "ddxbase": ("E15", "D16", "E16"), "ddxbase-putback": ("E17", "D17"),
-         "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",)}
+         "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",),
+         "nr-off": ("Y16", "U16"), "nr-putback": ("U17", "Y17")}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
 IBISROLL = ("ibis-roll-lock", "ibis-roll-lock-putback")
-INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL        # steps that need only the identity lines of a saved check, not the open-gate sites stock
+NR_STATES = ("nr-off", "nr-putback")
+INDEPENDENT = FLASH + CARDSPEED + DDXBASE + NR_STATES + IBISROLL        # steps that need only the identity lines of a saved check, not the open-gate sites stock
 READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
@@ -144,6 +147,16 @@ MOVIE = "Movie (press MODE, choose Movie with the control wheel, press its centr
 
 def say(text=""):
     print(text, flush=True)
+
+
+def nr_steps(applying, nr_off, nrv_off, nrs_off, lim28_off, standalone=False):
+    """Noise-reduction steps in apply (forward) or put-back (reverse) order; spatial + LIM28 share Q16/Q17."""
+    any_flag = nr_off or nrv_off or nrs_off or lim28_off
+    nrv = nrv_off or nr_off or (standalone and not any_flag)
+    nrs = nrs_off or nr_off or (standalone and not any_flag)
+    lim = lim28_off
+    seq = (("Y16",) if nrv else ()) + (("Q16",) if (nrs and lim) else ("U16",) if nrs else ("Z16",) if lim else ())
+    return seq if applying else tuple(k[:-2] + "17" for k in reversed(seq))
 
 
 def sessions():
@@ -414,9 +427,16 @@ def main():
     ap.add_argument("--57", dest="k57", action="store_true", help="with apply or putback: the 5.7K state (K5, K16, K19 / M19: a real 5760x3840 file, 300 Mbps, no B pictures). NOT RUN ON ANY FX30")
     ap.add_argument("--ddxbase", action="store_true", help="with apply or putback: also apply/put back ddxbase_fx30_v1 open-gate dead/hot-pixel fix (E15/D16/E16 or E17/D17; OFFLINE-EMULATED ONLY, NOT YET RUN ON A PHYSICAL FX30)")
     ap.add_argument("--ibis-roll-lock", action="store_true", help="with apply/putback/screen/screen-putback: also lock IBIS Roll axis (4-axis Pitch/Yaw/X/Y only, I16/I17; OFFLINE-EMULATED ONLY, NOT YET RUN ON PHYSICAL HARDWARE)")
+    ap.add_argument("--nr-off", action="store_true", help="disable temporal 3DNR (Y16/Y17) and spatial NR (U16/U17) in video (OFFLINE-EMULATED ONLY)")
+    ap.add_argument("--nrv-off", action="store_true", help="disable temporal 3DNR (Y16/Y17) in video")
+    ap.add_argument("--nrs-off", action="store_true", help="disable spatial NR CamNrs (U16/U17, or Q16/Q17 with --lim28-off) in video")
+    ap.add_argument("--lim28-off", action="store_true", help="disable high-ISO LIM28 spatial limiter (Z16/Z17, or Q16/Q17 with --nrs-off/--nr-off)")
     a = ap.parse_args()
     if a.movie_check and a.no_movie_session:
         raise SystemExit("--movie-check and --no-movie-session say opposite things. Nothing was sent.")
+    any_nr = a.nr_off or a.nrv_off or a.nrs_off or a.lim28_off
+    if any_nr and a.what in READ_ONLY:
+        raise SystemExit("%s is read-only; NR flags apply to write forms only. Nothing was sent." % a.what)
     steps = STEPS[a.what]
     if a.k57 and (a.what not in ("apply", "putback") or a.variant_b):
         raise SystemExit("--57 goes with apply or putback, and not with --variant-b. Nothing was sent.")
@@ -444,7 +464,14 @@ def main():
     if a.ibis_roll_lock:
         steps = steps + STEPS["ibis-roll-lock"] if a.what in ("apply", "screen") else STEPS["ibis-roll-lock-putback"] + steps
     switching = a.what in ("switch-to-b", "switch-to-a")
-    applying = a.what in ("apply", "screen", "playback", "ddxbase", "ibis-roll-lock") or switching
+    is_apply = a.what not in ("putback", "screen-putback", "playback-putback", "ddxbase-putback", "flash-putback", "cardspeed-putback", "nr-putback")
+    if a.what in NR_STATES:
+        steps = nr_steps(a.what == "nr-off", a.nr_off, a.nrv_off, a.nrs_off, a.lim28_off, standalone=True)
+    elif any_nr:
+        extra_nr = nr_steps(is_apply, a.nr_off, a.nrv_off, a.nrs_off, a.lim28_off, standalone=False)
+        steps = steps + extra_nr if is_apply else extra_nr + steps
+    switching = a.what in ("switch-to-b", "switch-to-a")
+    applying = a.what in () or switching
     closing = a.what in ("apply", "screen") or switching   # the closing read-only session in Movie: after the open-gate, screen or switch steps
     extra = [x for k in steps if a.what == "putback" for x in OTHER_PUTBACK.get(k, ())]
     for k in list(steps) + extra:                    # every library must be the pinned one before anything starts
@@ -538,6 +565,10 @@ def main():
         say("4-Axis Anamorphic IBIS Roll Lock (ibisroll_fx30_v1): OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.")
         say("  Locks IBIS Roll axis compensation (5 words in cpapp-b.bin RAM) while keeping 4-axis Pitch/Yaw/X/Y stabilization active.")
         say("  A cold boot (battery out for 10 seconds) or ibis-roll-lock-putback returns the camera to stock.")
+    elif a.what in NR_STATES:
+        say("Video noise-reduction levers (%s) are OFFLINE-EMULATED ONLY and have NOT YET RUN ON A PHYSICAL FX30." % ", ".join(steps))
+        say("  They write temporary 0x01 bytes into zero-init coprocessor BSS words (0x155d6cc CamNrv, 0x1b3df98 CamNrOnOff / S_LIM28_ONOFF).")
+        say("  A cold boot (battery out for 10 seconds) or nr-putback returns them to stock.")
         say("Before you go on: a charged battery and %s." % STILL)
     elif a.what in ("playback", "playback-putback"):
         say("The playback step is NEW and has NOT RUN ON ANY CAMERA. It changes four instructions of av-cam.bin (the kernel's AV code) and one")
@@ -670,6 +701,13 @@ def main():
         say("  Roll IBIS is locked to 0 while Pitch/Yaw/X/Y remain active. To return to stock: ibis-roll-lock-putback (I17), or battery out for 10 seconds.")
     elif a.what == "ibis-roll-lock-putback":
         say("ibisroll_fx30_v1 is put back to stock (5-axis IBIS restored).")
+    elif a.what in NR_STATES:
+        say("Noise reduction levers %s: %s (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)."
+            % ("applied" if a.what == "nr-off" else "put back", ", ".join(steps)))
+        say("  A cold boot (battery out for 10 seconds) or nr-putback returns them to stock.")
+    if a.what not in NR_STATES and any(k[0] in "YUZQ" for k in steps):
+        say("Noise reduction levers %s: %s (OFFLINE-EMULATED ONLY). A cold boot (battery out for 10 seconds) or nr-putback returns them to stock."
+            % ("applied" if is_apply else "put back", ", ".join(k for k in steps if k[0] in "YUZQ")))
     if "K5" in steps:
         say("THE 5.7K STATE IS APPLIED (not yet run on any FX30; please report exactly what happens).")
         say("  Expected: XAVC S 4K at 24p (25p on a PAL camera) records a 5760x3840 file; on the 100M record settings at about 300 Mbps, with")
