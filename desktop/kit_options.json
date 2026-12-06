@@ -38,13 +38,31 @@
    ],
    "default": false,
    "text": "With an open-gate or screen apply/putback: also lock IBIS Roll axis (I16/I17, 4-axis Pitch/Yaw/X/Y only). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "De-Squeeze AF & Tracking Fix (offline-emulated)",
+   "args": [
+    "--desqueeze-af"
+   ],
+   "default": false,
+   "text": "Combine desqueeze_af_fx30_v1 (d43/d44 apply, d45 putback) with open-gate apply/putback, screen, or anamorphic-17-18x. OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "Anamorphic 1.7x & 1.8x Ratios (offline-emulated)",
+   "args": [
+    "--anamorphic-17-18x"
+   ],
+   "default": false,
+   "text": "Combine anamorphic_17_18x_fx30_v1 (d46/d47 apply, d48 putback) with open-gate apply/putback, screen, or desqueeze-af. OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
   }
  ],
  "extra": [
   "--no-screen",
   "--no-meta",
   "--ddxbase",
-  "--ibis-roll-lock"
+  "--ibis-roll-lock",
+  "--desqueeze-af",
+  "--anamorphic-17-18x"
  ],
  "modes": [
   {
@@ -240,6 +258,48 @@
     "ibis-roll-lock-putback"
    ],
    "text": "Put the 4-Axis IBIS Roll Lock words back to stock 5-axis IBIS (I17)."
+  },
+  {
+   "name": "De-Squeeze AF & Tracking Fix check (read-only)",
+   "args": [
+    "desqueeze-af-check"
+   ],
+   "text": "READ-ONLY check (d43) for desqueeze_af_fx30_v1: inspects all 6 guards and 96 sites. Zero writes."
+  },
+  {
+   "name": "De-Squeeze AF & Tracking Fix apply (offline-emulated)",
+   "args": [
+    "desqueeze-af"
+   ],
+   "text": "OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE. Fixes cpActAfWindow & cpActTrackingFrame under De-Squeeze Display + HDMI overlays (d43 check, d44 apply). 100% volatile RAM-only."
+  },
+  {
+   "name": "De-Squeeze AF & Tracking Fix putback",
+   "args": [
+    "desqueeze-af-putback"
+   ],
+   "text": "Put desqueeze_af_fx30_v1 back to stock (d45)."
+  },
+  {
+   "name": "Anamorphic 1.7x & 1.8x Ratios check (read-only)",
+   "args": [
+    "anamorphic-17-18x-check"
+   ],
+   "text": "READ-ONLY check (d46) for anamorphic_17_18x_fx30_v1: inspects all 8 guards and 90 sites. Zero writes."
+  },
+  {
+   "name": "Anamorphic 1.7x & 1.8x Ratios apply (offline-emulated)",
+   "args": [
+    "anamorphic-17-18x"
+   ],
+   "text": "OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE. Adds codes 5=1.7x & 6=1.8x anamorphic de-squeeze on LCD & HDMI alongside stock 1..4 (d46 check, d47 apply). 100% volatile RAM-only."
+  },
+  {
+   "name": "Anamorphic 1.7x & 1.8x Ratios putback",
+   "args": [
+    "anamorphic-17-18x-putback"
+   ],
+   "text": "Put anamorphic_17_18x_fx30_v1 back to stock (d48)."
   }
  ]
 }
