@@ -133,9 +133,23 @@ WRITE_STEPS = {
             "apply ibisroll_fx30_v1 (4-Axis Anamorphic IBIS Roll Lock: 5 words in cpapp-b.bin RAM; OFFLINE-EMULATED ONLY)"),
     "I17": ("libJit_fx30_I17.so", "c629d255687b603ac1c3b42d8543dd0e60651d88a78731f948b7e14817a85875",
             "put back ibisroll_fx30_v1 (restore stock 5-axis IBIS)"),
+    # m43..m45: Clean 3:2 pillarboxed HDMI & uncropped anamorphic HDMI de-squeeze (hdmi32_fx30_v1; OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)
+    "m43": ("libJit_fx30_hdmi43.so", "28d222ea6538daa1df366ad52647b105b41be85fd3e56a4334064d7a95a51a8c",
+            "check (read-only) hdmi32_fx30_v1: all 9 guards and 15 sites, no write (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
+    "m44": ("libJit_fx30_hdmi44.so", "31d81959bfc1aebaba6dcec2347626b846c43350508c9693eb667b380053fdc9",
+            "apply hdmi32_fx30_v1 (Clean 3:2 pillarboxed HDMI 1620x1080/3240x2160 & uncropped 3:2 HDMI de-squeeze; OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
+    "m45": ("libJit_fx30_hdmi45.so", "6ff186937f05c92212335286233aeb7759ad899d17596abb588a3998aba3c125",
+            "put back hdmi32_fx30_v1 (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
+    # m46..m48: HDMI Cinema OSD / VDF & chunk 0x17 3:2 OSD preservation (hdmi32_pro_fx30_v1; OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)
+    "m46": ("libJit_fx30_hdmi46.so", "0db2eafd2d4ee87d73f2088c8ab46cd9e2cd4a0fb8dffacc133d9021f79cc13f",
+            "check (read-only) hdmi32_pro_fx30_v1: all 9 guards and 70 sites, no write (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
+    "m47": ("libJit_fx30_hdmi47.so", "b7dc0cc47ea06cac35c43f03cb643a7d3254731118ff410643c248104b5664ea",
+            "apply hdmi32_pro_fx30_v1 (HDMI Cinema OSD / VDF & chunk 0x17 3:2 OSD rect preservation; OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
+    "m48": ("libJit_fx30_hdmi48.so", "ec60d5b5947b7e9aa520dba2f35efefec045e609f679587a1503e092b27366ce",
+            "put back hdmi32_pro_fx30_v1 (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800, "m": 3200}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's
@@ -688,7 +702,7 @@ def main():
     ap.add_argument("--remove-library", metavar="SHA256", help="a libJit.so left on the camera's service partition that is none of this kit's: delete it first, "
                                                                "only if its SHA-256 is this (a library of this kit, v1 or v2, is deleted without being named)")
     ap.add_argument("--firmware-shown")
-    ap.add_argument("--writes-memory", action="store_true", help="needed for a write step (L5, L6, B5, B6, L16, L17, L19, L20, N19, S16, S17, P29, P30, K5, K6, K16, K17, K19, K20, M19): it changes the running camera's memory")
+    ap.add_argument("--writes-memory", action="store_true", help="needed for a write step (L5..E17, m43..m48): it changes the running camera's memory")
     a = ap.parse_args()
     if a.which in WRITE_STEPS and a.go and not (a.dry_run or a.selftest) and not a.writes_memory:
         raise SystemExit("%s is a write step: %s. It needs --writes-memory as well. Use fx30_apply.py. Nothing was sent." % (a.which, WRITE_STEPS[a.which][2]))

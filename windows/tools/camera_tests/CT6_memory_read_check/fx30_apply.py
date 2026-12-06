@@ -10,6 +10,8 @@
   python fx30_apply.py flash | flash-putback | flash-check  [--dry-run]   (NOT RUN ON ANY CAMERA: an external flash with the electronic shutter)
   python fx30_apply.py cardspeed | cardspeed-putback | cardspeed-check  [--dry-run]   (NOT RUN ON ANY CAMERA: no card-speed check, e.g. V90 for S-I)
   python fx30_apply.py ddxbase | ddxbase-putback | ddxbase-check  [--dry-run]   (OFFLINE-EMULATED ONLY, NOT YET RUN ON A PHYSICAL FX30: open-gate dead/hot-pixel fix)
+  python fx30_apply.py hdmi32 | hdmi32-putback | hdmi32-check  [--dry-run]     (OFFLINE-EMULATED ONLY, NOT YET RUN ON PHYSICAL HARDWARE: Clean 3:2 HDMI)
+  python fx30_apply.py hdmi32-pro | hdmi32-pro-putback | hdmi32-pro-check [--dry-run]   (OFFLINE-EMULATED ONLY: HDMI Cinema OSD 3:2)
   every one also takes --selftest (each step's self-test, nothing sent), --replug and --movie-check (below)
 
 ONE USB SESSION (2026-11-29): every step of a run goes to the camera in ONE service session (one_session.py): one wait for the camera as a
@@ -125,13 +127,16 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "flash": ("F19",), "flash-putback": ("F20",), "flash-check": ("F18",),
          "cardspeed": ("V19",), "cardspeed-putback": ("V20",), "cardspeed-check": ("V18",),
          "ddxbase-check": ("E15",), "ddxbase": ("E15", "D16", "E16"), "ddxbase-putback": ("E17", "D17"),
-         "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",)}
+         "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",),
+         "hdmi32-check": ("m43",), "hdmi32": ("m43", "m44"), "hdmi32-putback": ("m45",),
+         "hdmi32-pro-check": ("m46",), "hdmi32-pro": ("m46", "m47"), "hdmi32-pro-putback": ("m48",)}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
 IBISROLL = ("ibis-roll-lock", "ibis-roll-lock-putback")
-INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL        # steps that need only the identity lines of a saved check, not the open-gate sites stock
-READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check")
+HDMI_STATES = ("hdmi32-check", "hdmi32", "hdmi32-putback", "hdmi32-pro-check", "hdmi32-pro", "hdmi32-pro-putback")
+INDEPENDENT = FLASH + CARDSPEED + DDXBASE + HDMI_STATES + IBISROLL        # steps that need only the identity lines of a saved check, not the open-gate sites stock
+READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check", "hdmi32-check", "hdmi32-pro-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
 # putback: a put back that wrote nothing because another variant or state is in memory is followed by the others' put back, in this order
@@ -289,7 +294,7 @@ def step_outcome():
 # ------------------------------------------------------------ one USB session (one_session.py, 2026-11-29)
 
 NOT_READY_TEXT = b"fx30read fx30read_v2 check for ILME-FX30 6.01; read-only\n== summary\nVERDICT NOT READY (simulated)\n== done\n"
-ALSO_OK = {(k, o) for k in ("F18", "V18", "E15") for o in ("READY", "APPLIED")}      # the flash, card-speed, and ddxbase read-only checks
+ALSO_OK = {(k, o) for k in ("F18", "V18", "E15", "m43", "m46") for o in ("READY", "APPLIED")}      # read-only checks whose READY or APPLIED passes
 
 
 def check_ready(facts):
@@ -414,6 +419,8 @@ def main():
     ap.add_argument("--57", dest="k57", action="store_true", help="with apply or putback: the 5.7K state (K5, K16, K19 / M19: a real 5760x3840 file, 300 Mbps, no B pictures). NOT RUN ON ANY FX30")
     ap.add_argument("--ddxbase", action="store_true", help="with apply or putback: also apply/put back ddxbase_fx30_v1 open-gate dead/hot-pixel fix (E15/D16/E16 or E17/D17; OFFLINE-EMULATED ONLY, NOT YET RUN ON A PHYSICAL FX30)")
     ap.add_argument("--ibis-roll-lock", action="store_true", help="with apply/putback/screen/screen-putback: also lock IBIS Roll axis (4-axis Pitch/Yaw/X/Y only, I16/I17; OFFLINE-EMULATED ONLY, NOT YET RUN ON PHYSICAL HARDWARE)")
+    ap.add_argument("--hdmi32", action="store_true", help="with apply/putback, screen, or hdmi32-pro: include hdmi32_fx30_v1 Clean 3:2 HDMI & uncropped HDMI de-squeeze (m43/m44 apply, m45 putback; OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)")
+    ap.add_argument("--hdmi32-pro", action="store_true", help="with apply/putback, screen, or hdmi32: include hdmi32_pro_fx30_v1 HDMI Cinema OSD 3:2 rect preservation (m46/m47 apply, m48 putback; OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)")
     a = ap.parse_args()
     if a.movie_check and a.no_movie_session:
         raise SystemExit("--movie-check and --no-movie-session say opposite things. Nothing was sent.")
@@ -436,15 +443,27 @@ def main():
         raise SystemExit("--ddxbase goes with apply or putback (or run ddxbase / ddxbase-putback / ddxbase-check standalone). Nothing was sent.")
     if a.ibis_roll_lock and a.what not in ("apply", "putback", "screen", "screen-putback"):
         raise SystemExit("--ibis-roll-lock goes with apply, putback, screen, or screen-putback (or run ibis-roll-lock / ibis-roll-lock-putback standalone). Nothing was sent.")
+    if (a.hdmi32 or a.hdmi32_pro) and a.what not in ("apply", "putback", "screen", "screen-putback", "hdmi32", "hdmi32-putback", "hdmi32-pro", "hdmi32-pro-putback"):
+        raise SystemExit("--hdmi32 / --hdmi32-pro go with apply/putback, screen/screen-putback, hdmi32 or hdmi32-pro. Nothing was sent.")
     with_screen = not a.no_screen
     if a.what in ("apply", "putback") and with_screen:
         steps = steps + STEPS["screen"] if a.what == "apply" else STEPS["screen-putback"] + steps
+    switching = a.what in ("switch-to-b", "switch-to-a")
+    applying = a.what in ("apply", "screen", "playback", "ddxbase", "hdmi32", "hdmi32-pro", "ibis-roll-lock") or switching
+    if a.hdmi32 or a.hdmi32_pro:
+        want_h32 = a.hdmi32 or ("m44" in steps) or ("m45" in steps)
+        want_pro = a.hdmi32_pro or ("m47" in steps) or ("m48" in steps)
+        base = tuple(k for k in steps if k not in ("m43", "m44", "m45", "m46", "m47", "m48"))
+        if applying:
+            h_seq = (("m43", "m44") if want_h32 else ()) + (("m46", "m47") if want_pro else ())
+            steps = base + h_seq
+        else:
+            h_seq = (("m48",) if want_pro else ()) + (("m45",) if want_h32 else ())
+            steps = h_seq + base
     if a.ddxbase:
         steps = steps + STEPS["ddxbase"] if a.what == "apply" else STEPS["ddxbase-putback"] + steps
     if a.ibis_roll_lock:
         steps = steps + STEPS["ibis-roll-lock"] if a.what in ("apply", "screen") else STEPS["ibis-roll-lock-putback"] + steps
-    switching = a.what in ("switch-to-b", "switch-to-a")
-    applying = a.what in ("apply", "screen", "playback", "ddxbase", "ibis-roll-lock") or switching
     closing = a.what in ("apply", "screen") or switching   # the closing read-only session in Movie: after the open-gate, screen or switch steps
     extra = [x for k in steps if a.what == "putback" for x in OTHER_PUTBACK.get(k, ())]
     for k in list(steps) + extra:                    # every library must be the pinned one before anything starts
@@ -504,11 +523,14 @@ def main():
     elif a.what == "cardspeed-check":
         say("This only READS the camera's memory: nothing is written.")
         say("Before you go on: a charged battery and %s." % STILL)
-    elif a.what == "ddxbase-check":
+    elif a.what in ("ddxbase-check", "hdmi32-check", "hdmi32-pro-check"):
         say("This only READS the camera's memory: nothing is written.")
         say("Before you go on: a charged battery and %s." % STILL)
     else:
         say("This WRITES into the running camera's memory (not its firmware, not its settings).")
+    if a.what in HDMI_STATES or a.hdmi32 or a.hdmi32_pro:
+        say("HDMI 3:2 / CINEMA OSD (hdmi32_fx30_v1 / hdmi32_pro_fx30_v1): OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.")
+        say("  100%% volatile coprocessor RAM only (zero flash/NVRAM writes; battery out for 10 seconds returns stock).")
     if a.what in ("flash", "flash-putback"):
         say("The external-flash step is NEW and has NOT RUN ON ANY CAMERA. It changes 17 places in the main application's memory: two pointers of")
         say("  the shutter-type rules, twelve menu flags and three entries of the shoe table. Its library checks every byte around them against")
@@ -544,6 +566,8 @@ def main():
         say("  word of its decode table. Its library checks the whole code page against the firmware file, reads the processors' cache type,")
         say("  and refuses unless it can make every processor fetch the new instructions; it then writes the instructions first and the")
         say("  table word last (put back: the table word first). If anything is not as expected it writes nothing.")
+    elif a.what in HDMI_STATES:
+        say("Before you go on: a charged battery and %s." % STILL)
     elif switching:
         say("This changes only the sensor step, from variant %s to variant %s; the other steps stay applied." % (("A", "B") if a.what == "switch-to-b" else ("B", "A")))
         say("  It has to follow an apply of this kit in the same power-on. The two variants differ in two values (first phase-detect row,")
@@ -670,6 +694,14 @@ def main():
         say("  Roll IBIS is locked to 0 while Pitch/Yaw/X/Y remain active. To return to stock: ibis-roll-lock-putback (I17), or battery out for 10 seconds.")
     elif a.what == "ibis-roll-lock-putback":
         say("ibisroll_fx30_v1 is put back to stock (5-axis IBIS restored).")
+    elif a.what in ("hdmi32-check", "hdmi32-pro-check"):
+        which, f = step_outcome()
+        say("%s sites: %s (READY = stock, APPLIED = active, NOT READY = partial or foreign)." % (a.what, (f or {}).get("outcome", "not read")))
+    elif a.what in ("hdmi32", "hdmi32-pro"):
+        say("%s applied in coprocessor RAM (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)." % a.what)
+        say("  100%% volatile RAM only; a cold boot (battery out for 10 seconds) or putback returns stock.")
+    elif a.what in ("hdmi32-putback", "hdmi32-pro-putback"):
+        say("%s put back to stock in coprocessor RAM." % a.what.replace("-putback", ""))
     if "K5" in steps:
         say("THE 5.7K STATE IS APPLIED (not yet run on any FX30; please report exactly what happens).")
         say("  Expected: XAVC S 4K at 24p (25p on a PAL camera) records a 5760x3840 file; on the 100M record settings at about 300 Mbps, with")

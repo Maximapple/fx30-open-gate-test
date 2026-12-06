@@ -38,13 +38,31 @@
    ],
    "default": false,
    "text": "With an open-gate or screen apply/putback: also lock IBIS Roll axis (I16/I17, 4-axis Pitch/Yaw/X/Y only). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "Clean 3:2 HDMI (hdmi32, offline-emulated)",
+   "args": [
+    "--hdmi32"
+   ],
+   "default": false,
+   "text": "Combine hdmi32_fx30_v1 (m43/m44 apply, m45 putback) with open-gate apply/putback, screen, or hdmi32-pro. OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "HDMI Cinema OSD 3:2 (hdmi32-pro, offline-emulated)",
+   "args": [
+    "--hdmi32-pro"
+   ],
+   "default": false,
+   "text": "Combine hdmi32_pro_fx30_v1 (m46/m47 apply, m48 putback) with open-gate apply/putback, screen, or hdmi32. OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
   }
  ],
  "extra": [
   "--no-screen",
   "--no-meta",
   "--ddxbase",
-  "--ibis-roll-lock"
+  "--ibis-roll-lock",
+  "--hdmi32",
+  "--hdmi32-pro"
  ],
  "modes": [
   {
@@ -240,6 +258,48 @@
     "ibis-roll-lock-putback"
    ],
    "text": "Put the 4-Axis IBIS Roll Lock words back to stock 5-axis IBIS (I17)."
+  },
+  {
+   "name": "Clean 3:2 HDMI check (read-only)",
+   "args": [
+    "hdmi32-check"
+   ],
+   "text": "READ-ONLY check (m43) for hdmi32_fx30_v1: inspects all 9 guards and 15 sites. Zero writes."
+  },
+  {
+   "name": "Clean 3:2 HDMI apply (hdmi32, offline-emulated)",
+   "args": [
+    "hdmi32"
+   ],
+   "text": "OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE. Pillarboxed 3:2 HDMI (1620x1080 / 3240x2160) & uncropped 3:2 anamorphic HDMI de-squeeze (m43 check, m44 apply). 100% volatile RAM-only."
+  },
+  {
+   "name": "Clean 3:2 HDMI putback (hdmi32)",
+   "args": [
+    "hdmi32-putback"
+   ],
+   "text": "Put hdmi32_fx30_v1 back to stock (m45)."
+  },
+  {
+   "name": "HDMI Cinema OSD 3:2 check (read-only)",
+   "args": [
+    "hdmi32-pro-check"
+   ],
+   "text": "READ-ONLY check (m46) for hdmi32_pro_fx30_v1: inspects all 9 guards and 70 sites. Zero writes."
+  },
+  {
+   "name": "HDMI Cinema OSD 3:2 apply (hdmi32-pro, offline-emulated)",
+   "args": [
+    "hdmi32-pro"
+   ],
+   "text": "OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE. Keeps HDMI VDF & chunk 0x17 OSD inside 3:2 active frame when de-squeeze is off (m46 check, m47 apply). 100% volatile RAM-only."
+  },
+  {
+   "name": "HDMI Cinema OSD 3:2 putback (hdmi32-pro)",
+   "args": [
+    "hdmi32-pro-putback"
+   ],
+   "text": "Put hdmi32_pro_fx30_v1 back to stock (m48)."
   }
  ]
 }
