@@ -46,6 +46,14 @@
    ],
    "default": false,
    "text": "With apply/putback: also enable PAL 25p HEVC 4:2:2 10-bit in XAVC S 4K 140M (H36/H37/H38). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "XAVC S-I 4K HEVC All-I 3840x2560 (offline-emulated)",
+   "args": [
+    "--si-hevc"
+   ],
+   "default": false,
+   "text": "With apply/putback (not --57/--no-meta): also enable 3840x2560 HEVC 4:2:2 10-bit All-I in XAVC S-I 4K (X19/X20). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
   }
  ],
  "extra": [
@@ -55,7 +63,8 @@
   "--ibis-roll-lock",
   "--awb",
   "--lens-af-bypass",
-  "--pal25-hevc422"
+  "--pal25-hevc422",
+  "--si-hevc"
  ],
  "modes": [
   {
@@ -314,6 +323,20 @@
     "pal25-hevc422-putback"
    ],
    "text": "Put PAL 25p HEVC 4:2:2 VPC back to stock AVC High 4:2:2 10-bit (H38)."
+  },
+  {
+   "name": "XAVC S-I 4K HEVC All-I apply (offline-emulated)",
+   "args": [
+    "ogfilesih2560"
+   ],
+   "text": "OPTIONAL (OFFLINE-EMULATED ONLY, NOT YET RUN ON PHYSICAL HARDWARE): enable 3840x2560 HEVC 4:2:2 10-bit All-I in XAVC S-I 4K (X19, layered on L19)."
+  },
+  {
+   "name": "XAVC S-I 4K HEVC All-I putback",
+   "args": [
+    "ogfilesih2560-putback"
+   ],
+   "text": "Put XAVC S-I 4K HEVC All-I step back to stock (X20)."
   }
  ]
 }

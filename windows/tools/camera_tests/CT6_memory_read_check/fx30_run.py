@@ -154,9 +154,14 @@ WRITE_STEPS = {
             "apply pal25_hevc_422_fx30_v1 (PAL 25p HEVC 4:2:2 10-bit in XAVC S 4K 140M via appFw.so COW mprotect; OFFLINE-EMULATED ONLY)"),
     "H38": ("libJit_fx30_H38.so", "0ec7310406beb52a79513732b93c9cecd13d4844f86373ff5a91ea07614d9376",
             "put back pal25_hevc_422_fx30_v1 (restore stock AVC High 4:2:2 10-bit VPC in appFw.so)"),
+    # X19 / X20: XAVC S-I 4K 3840x2560 HEVC All-I (ogfilesih2560_fx30_v1; OFFLINE-EMULATED ONLY)
+    "X19": ("libJit_fx30_X19.so", "759347a6ac532f8ee4c6ad61b3dd11a95890fb7e7489c6c8c0241e7cc6858276",
+            "apply ogfilesih2560_fx30_v1 (XAVC S-I 4K -> 3840x2560 HEVC 4:2:2 10-bit All-I in av-cam.bin + libmpr.so; layered on L19; OFFLINE-EMULATED ONLY)"),
+    "X20": ("libJit_fx30_X20.so", "96096f009f49c95c5cd00c80b3c78be33e30ad5383058a510a4022e032bf3ed9",
+            "put back ogfilesih2560_fx30_v1 (restore stock XAVC S-I 4K descriptors, profiles, comb row 9 and track config)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800, "A": 2300, "T": 2400, "H": 2600}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800, "A": 2300, "T": 2400, "H": 2600, "X": 2700}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's

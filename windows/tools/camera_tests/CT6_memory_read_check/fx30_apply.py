@@ -128,7 +128,8 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",),
          "awb-check": ("A15",), "awb": ("A15", "A16"), "awb-putback": ("A17",),
          "lens-af-check": ("T15",), "lens-af-bypass": ("T15", "T16"), "lens-af-putback": ("T17",),
-         "pal25-hevc422-check": ("H36",), "pal25-hevc422": ("H36", "H37"), "pal25-hevc422-putback": ("H38",)}
+         "pal25-hevc422-check": ("H36",), "pal25-hevc422": ("H36", "H37"), "pal25-hevc422-putback": ("H38",),
+         "ogfilesih2560": ("X19",), "ogfilesih2560-putback": ("X20",)}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
@@ -136,7 +137,8 @@ IBISROLL = ("ibis-roll-lock", "ibis-roll-lock-putback")
 AWB = ("awb", "awb-putback", "awb-check")
 LENSAF = ("lens-af-bypass", "lens-af-putback", "lens-af-check")
 PAL25_HEVC = ("pal25-hevc422", "pal25-hevc422-putback", "pal25-hevc422-check")
-INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + AWB + LENSAF + PAL25_HEVC  # steps that need only the identity lines of a saved check, not the open-gate sites stock
+SIHEVC = ("ogfilesih2560", "ogfilesih2560-putback")
+INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + AWB + LENSAF + PAL25_HEVC + SIHEVC  # steps that need only the identity lines of a saved check, not the open-gate sites stock
 READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check", "awb-check", "lens-af-check", "pal25-hevc422-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
@@ -423,6 +425,7 @@ def main():
     ap.add_argument("--awb", action="store_true", help="with apply or putback: also apply/put back FX2-style AWB Priority tuning (A15/A16 or A17; OFFLINE-EMULATED ONLY)")
     ap.add_argument("--lens-af-bypass", action="store_true", help="with apply or putback: also apply/put back Erlla Method 05 lens AF bypass (T15/T16 or T17; OFFLINE-EMULATED ONLY)")
     ap.add_argument("--pal25-hevc422", action="store_true", help="with apply or putback: also apply/put back PAL 25p HEVC 4:2:2 10-bit via XAVC S 4K 140M (H36/H37 or H38; OFFLINE-EMULATED ONLY)")
+    ap.add_argument("--si-hevc", action="store_true", help="with apply or putback (not --57/--no-meta): also apply/put back XAVC S-I 4K 3840x2560 HEVC All-I (X19/X20; OFFLINE-EMULATED ONLY)")
     a = ap.parse_args()
     if a.movie_check and a.no_movie_session:
         raise SystemExit("--movie-check and --no-movie-session say opposite things. Nothing was sent.")
@@ -451,6 +454,10 @@ def main():
         raise SystemExit("--lens-af-bypass goes with apply or putback (or run lens-af-bypass / lens-af-putback / lens-af-check standalone). Nothing was sent.")
     if a.pal25_hevc422 and a.what not in ("apply", "putback"):
         raise SystemExit("--pal25-hevc422 goes with apply or putback (or run pal25-hevc422 / pal25-hevc422-putback / pal25-hevc422-check standalone). Nothing was sent.")
+    if a.si_hevc and a.what not in ("apply", "putback"):
+        raise SystemExit("--si-hevc goes with apply or putback (or run ogfilesih2560 / ogfilesih2560-putback standalone). Nothing was sent.")
+    if a.si_hevc and (a.k57 or a.no_meta):
+        raise SystemExit("--si-hevc requires the 3840x2560 state with L19 headers (not compatible with --57 or --no-meta). Nothing was sent.")
     with_screen = not a.no_screen
     if a.what in ("apply", "putback") and with_screen:
         steps = steps + STEPS["screen"] if a.what == "apply" else STEPS["screen-putback"] + steps
@@ -464,8 +471,10 @@ def main():
         steps = steps + STEPS["lens-af-bypass"] if a.what == "apply" else STEPS["lens-af-putback"] + steps
     if a.pal25_hevc422:
         steps = steps + STEPS["pal25-hevc422"] if a.what == "apply" else STEPS["pal25-hevc422-putback"] + steps
+    if a.si_hevc:
+        steps = steps + STEPS["ogfilesih2560"] if a.what == "apply" else STEPS["ogfilesih2560-putback"] + steps
     switching = a.what in ("switch-to-b", "switch-to-a")
-    applying = a.what in ("apply", "screen", "playback", "ddxbase", "ibis-roll-lock", "awb", "lens-af-bypass", "pal25-hevc422") or switching
+    applying = a.what in ("apply", "screen", "playback", "ddxbase", "ibis-roll-lock", "awb", "lens-af-bypass", "pal25-hevc422", "ogfilesih2560") or switching
     closing = a.what in ("apply", "screen") or switching   # the closing read-only session in Movie: after the open-gate, screen or switch steps
     extra = [x for k in steps if a.what == "putback" for x in OTHER_PUTBACK.get(k, ())]
     for k in list(steps) + extra:                    # every library must be the pinned one before anything starts
@@ -583,6 +592,11 @@ def main():
         say("PAL 25p HEVC 4:2:2 10-bit (pal25_hevc_422_fx30_v1): OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.")
         say("  Changes XAVC S 4K 4:2:2 10-bit 25p 140M video_param_codec from 2 (AVC) to 7 (HEVC) in appFw.so RAM (COW mprotect).")
         say("  A cold boot (battery out for 10 seconds) or pal25-hevc422-putback returns the camera to stock.")
+        say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what in ("ogfilesih2560", "ogfilesih2560-putback"):
+        say("XAVC S-I 4K 3840x2560 HEVC All-I (ogfilesih2560_fx30_v1): OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.")
+        say("  Enables 3840x2560 HEVC 4:2:2 10-bit All-I recording in XAVC S-I 4K (layered on top of L19 ogfile2560_hs_s_fx30_v2).")
+        say("  A cold boot (battery out for 10 seconds) or ogfilesih2560-putback returns XAVC S-I 4K to stock.")
         say("Before you go on: a charged battery and %s." % STILL)
     elif a.what in ("playback", "playback-putback"):
         say("The playback step is NEW and has NOT RUN ON ANY CAMERA. It changes four instructions of av-cam.bin (the kernel's AV code) and one")
