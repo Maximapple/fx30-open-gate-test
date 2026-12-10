@@ -97,6 +97,12 @@ for L in 16 17; do
   "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_lens_af_bypass_fx30_v1.h"' readcheck.c "$SEN" -o "$H/libJit_fx30_T$L.so"
 done
 fi
+if [ -z "$MODE" ] || [ "$MODE" = "--only-pal25" ]; then
+# PAL 25p HEVC 4:2:2 10-bit (pal25_hevc_422_fx30_v1): check (H36), apply (H37), put back (H38).
+for L in 36 37 38; do
+  "${CC[@]}" -DLEVEL=$L '-DMP_H="expected_mp_pal25_hevc_422_fx30_v1.h"' pal25_hevc_422.c -o "$H/libJit_fx30_H$L.so"
+done
+fi
 cd "$H"
 hash_file() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
@@ -109,6 +115,8 @@ elif [ "$MODE" = "--only-awb" ]; then
   for N in A15 A16 A17; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
 elif [ "$MODE" = "--only-lens-af" ]; then
   for N in T15 T16 T17; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
+elif [ "$MODE" = "--only-pal25" ]; then
+  for N in H36 H37 H38; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
 else
-  for N in L5 L6 B5 B6 L16 L17 L19 L20 N19 N20 S16 S17 P29 P30 K5 K6 K16 K17 K19 K20 M19 E15 D16 D17 E16 E17 I16 I17 A15 A16 A17 T15 T16 T17; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
+  for N in L5 L6 B5 B6 L16 L17 L19 L20 N19 N20 S16 S17 P29 P30 K5 K6 K16 K17 K19 K20 M19 E15 D16 D17 E16 E17 I16 I17 A15 A16 A17 T15 T16 T17 H36 H37 H38; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
 fi

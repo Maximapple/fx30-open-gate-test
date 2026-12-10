@@ -127,15 +127,17 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "ddxbase-check": ("E15",), "ddxbase": ("E15", "D16", "E16"), "ddxbase-putback": ("E17", "D17"),
          "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",),
          "awb-check": ("A15",), "awb": ("A15", "A16"), "awb-putback": ("A17",),
-         "lens-af-check": ("T15",), "lens-af-bypass": ("T15", "T16"), "lens-af-putback": ("T17",)}
+         "lens-af-check": ("T15",), "lens-af-bypass": ("T15", "T16"), "lens-af-putback": ("T17",),
+         "pal25-hevc422-check": ("H36",), "pal25-hevc422": ("H36", "H37"), "pal25-hevc422-putback": ("H38",)}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
 IBISROLL = ("ibis-roll-lock", "ibis-roll-lock-putback")
 AWB = ("awb", "awb-putback", "awb-check")
 LENSAF = ("lens-af-bypass", "lens-af-putback", "lens-af-check")
-INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + AWB + LENSAF  # steps that need only the identity lines of a saved check, not the open-gate sites stock
-READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check", "awb-check", "lens-af-check")
+PAL25_HEVC = ("pal25-hevc422", "pal25-hevc422-putback", "pal25-hevc422-check")
+INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + AWB + LENSAF + PAL25_HEVC  # steps that need only the identity lines of a saved check, not the open-gate sites stock
+READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check", "awb-check", "lens-af-check", "pal25-hevc422-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
 # putback: a put back that wrote nothing because another variant or state is in memory is followed by the others' put back, in this order
@@ -293,7 +295,7 @@ def step_outcome():
 # ------------------------------------------------------------ one USB session (one_session.py, 2026-11-29)
 
 NOT_READY_TEXT = b"fx30read fx30read_v2 check for ILME-FX30 6.01; read-only\n== summary\nVERDICT NOT READY (simulated)\n== done\n"
-ALSO_OK = {(k, o) for k in ("F18", "V18", "E15", "A15", "T15") for o in ("READY", "APPLIED")}      # the flash, card-speed, ddxbase, awb, and lens-af read-only checks
+ALSO_OK = {(k, o) for k in ("F18", "V18", "E15", "A15", "T15", "H36") for o in ("READY", "APPLIED")}      # the read-only checks
 
 
 def check_ready(facts):
@@ -420,6 +422,7 @@ def main():
     ap.add_argument("--ibis-roll-lock", action="store_true", help="with apply/putback/screen/screen-putback: also lock IBIS Roll axis (4-axis Pitch/Yaw/X/Y only, I16/I17; OFFLINE-EMULATED ONLY, NOT YET RUN ON PHYSICAL HARDWARE)")
     ap.add_argument("--awb", action="store_true", help="with apply or putback: also apply/put back FX2-style AWB Priority tuning (A15/A16 or A17; OFFLINE-EMULATED ONLY)")
     ap.add_argument("--lens-af-bypass", action="store_true", help="with apply or putback: also apply/put back Erlla Method 05 lens AF bypass (T15/T16 or T17; OFFLINE-EMULATED ONLY)")
+    ap.add_argument("--pal25-hevc422", action="store_true", help="with apply or putback: also apply/put back PAL 25p HEVC 4:2:2 10-bit via XAVC S 4K 140M (H36/H37 or H38; OFFLINE-EMULATED ONLY)")
     a = ap.parse_args()
     if a.movie_check and a.no_movie_session:
         raise SystemExit("--movie-check and --no-movie-session say opposite things. Nothing was sent.")
@@ -446,6 +449,8 @@ def main():
         raise SystemExit("--awb goes with apply or putback (or run awb / awb-putback / awb-check standalone). Nothing was sent.")
     if a.lens_af_bypass and a.what not in ("apply", "putback"):
         raise SystemExit("--lens-af-bypass goes with apply or putback (or run lens-af-bypass / lens-af-putback / lens-af-check standalone). Nothing was sent.")
+    if a.pal25_hevc422 and a.what not in ("apply", "putback"):
+        raise SystemExit("--pal25-hevc422 goes with apply or putback (or run pal25-hevc422 / pal25-hevc422-putback / pal25-hevc422-check standalone). Nothing was sent.")
     with_screen = not a.no_screen
     if a.what in ("apply", "putback") and with_screen:
         steps = steps + STEPS["screen"] if a.what == "apply" else STEPS["screen-putback"] + steps
@@ -457,8 +462,10 @@ def main():
         steps = steps + STEPS["awb"] if a.what == "apply" else STEPS["awb-putback"] + steps
     if a.lens_af_bypass:
         steps = steps + STEPS["lens-af-bypass"] if a.what == "apply" else STEPS["lens-af-putback"] + steps
+    if a.pal25_hevc422:
+        steps = steps + STEPS["pal25-hevc422"] if a.what == "apply" else STEPS["pal25-hevc422-putback"] + steps
     switching = a.what in ("switch-to-b", "switch-to-a")
-    applying = a.what in ("apply", "screen", "playback", "ddxbase", "ibis-roll-lock", "awb", "lens-af-bypass") or switching
+    applying = a.what in ("apply", "screen", "playback", "ddxbase", "ibis-roll-lock", "awb", "lens-af-bypass", "pal25-hevc422") or switching
     closing = a.what in ("apply", "screen") or switching   # the closing read-only session in Movie: after the open-gate, screen or switch steps
     extra = [x for k in steps if a.what == "putback" for x in OTHER_PUTBACK.get(k, ())]
     for k in list(steps) + extra:                    # every library must be the pinned one before anything starts
@@ -527,6 +534,9 @@ def main():
     elif a.what == "lens-af-check":
         say("This only READS the camera's memory: nothing is written.")
         say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what == "pal25-hevc422-check":
+        say("This only READS the camera's memory: nothing is written.")
+        say("Before you go on: a charged battery and %s." % STILL)
     else:
         say("This WRITES into the running camera's memory (not its firmware, not its settings).")
     if a.what in ("flash", "flash-putback"):
@@ -568,6 +578,11 @@ def main():
         say("Erlla Method 05 lens AF bypass (lens_af_bypass_fx30_v1): OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.")
         say("  Bypasses Sony's Erlla Method 05 AF/telecon filter in cpapp-b.bin RAM (single word at 0x9f1458) with zero persistent flash.")
         say("  A cold boot (battery out for 10 seconds) or lens-af-putback returns the camera to stock.")
+        say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what in ("pal25-hevc422", "pal25-hevc422-putback"):
+        say("PAL 25p HEVC 4:2:2 10-bit (pal25_hevc_422_fx30_v1): OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.")
+        say("  Changes XAVC S 4K 4:2:2 10-bit 25p 140M video_param_codec from 2 (AVC) to 7 (HEVC) in appFw.so RAM (COW mprotect).")
+        say("  A cold boot (battery out for 10 seconds) or pal25-hevc422-putback returns the camera to stock.")
         say("Before you go on: a charged battery and %s." % STILL)
     elif a.what in ("playback", "playback-putback"):
         say("The playback step is NEW and has NOT RUN ON ANY CAMERA. It changes four instructions of av-cam.bin (the kernel's AV code) and one")

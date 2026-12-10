@@ -147,9 +147,16 @@ WRITE_STEPS = {
             "apply lens_af_bypass_fx30_v1 (bypass Erlla Method 05 lens AF filter: 1 word in cpapp-b.bin RAM; OFFLINE-EMULATED ONLY)"),
     "T17": ("libJit_fx30_T17.so", "62a1dd9b08cafee0452f65c89d3633e2a5d3e3da8de4d3101d1e2846e3ef648a",
             "put back lens_af_bypass_fx30_v1 (restore stock Erlla Method 05 lens AF filter)"),
+    # H36 / H37 / H38: PAL 25p HEVC 4:2:2 10-bit via XAVC S 4K 140M (pal25_hevc_422_fx30_v1; OFFLINE-EMULATED ONLY)
+    "H36": ("libJit_fx30_H36.so", "c02330976887d3c81c0adce86b4221bcc2de8641b8e4a68fae76dd1b803ae22d",
+            "check (read-only) pal25_hevc_422_fx30_v1: 5 guards and 2 VPC sites in appFw.so PT_LOAD[0]; zero writes"),
+    "H37": ("libJit_fx30_H37.so", "eef5cecd939e130f5a7f5947d46a659006389966eb4a1b04042e305b555b9afc",
+            "apply pal25_hevc_422_fx30_v1 (PAL 25p HEVC 4:2:2 10-bit in XAVC S 4K 140M via appFw.so COW mprotect; OFFLINE-EMULATED ONLY)"),
+    "H38": ("libJit_fx30_H38.so", "0ec7310406beb52a79513732b93c9cecd13d4844f86373ff5a91ea07614d9376",
+            "put back pal25_hevc_422_fx30_v1 (restore stock AVC High 4:2:2 10-bit VPC in appFw.so)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800, "A": 2300, "T": 2400}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800, "A": 2300, "T": 2400, "H": 2600}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's
@@ -473,6 +480,7 @@ def run_helper(data):
     """What loading the uploaded bytes gives on a model FX30: the real AArch64 code in Unicorn if it is installed, else a canned text."""
     if WHICH in WRITE_STEPS:                        # the write libraries are emulated by helper_fx30/emu_fx30_write.py (and emu_fx30_flash.py); here only the session flow
         last = ("== level 15 verdict: READY: all guards and sites stock (canned)" if WHICH in ("E15", "A15", "T15")
+                else "== level 36 verdict: READY: every guard matches stock firmware and both sites hold the stock bytes (canned)" if WHICH == "H36"
                 else "== level 18 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH in ("F18", "V18")
                 else "DONE: every site holds the target bytes (canned)")
         text = "readcheck 1 level %s\neuid 0\n== level %s\n%s\n== done, bytes written before this line: 0\n" % (WHICH[1:], WHICH[1:], last)

@@ -38,6 +38,14 @@
    ],
    "default": false,
    "text": "With an open-gate or screen apply/putback: also lock IBIS Roll axis (I16/I17, 4-axis Pitch/Yaw/X/Y only). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "PAL 25p HEVC 4:2:2 10-bit (offline-emulated)",
+   "args": [
+    "--pal25-hevc422"
+   ],
+   "default": false,
+   "text": "With apply/putback: also enable PAL 25p HEVC 4:2:2 10-bit in XAVC S 4K 140M (H36/H37/H38). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
   }
  ],
  "extra": [
@@ -46,7 +54,8 @@
   "--ddxbase",
   "--ibis-roll-lock",
   "--awb",
-  "--lens-af-bypass"
+  "--lens-af-bypass",
+  "--pal25-hevc422"
  ],
  "modes": [
   {
@@ -284,6 +293,27 @@
     "lens-af-putback"
    ],
    "text": "Put Erlla Method 05 lens AF filter back to stock (T17)."
+  },
+  {
+   "name": "PAL 25p HEVC 4:2:2 check (read-only)",
+   "args": [
+    "pal25-hevc422-check"
+   ],
+   "text": "READ-ONLY check (H36) for pal25_hevc_422_fx30_v1: inspects 5 guards and 2 VPC sites in appFw.so PT_LOAD[0]. Zero writes."
+  },
+  {
+   "name": "PAL 25p HEVC 4:2:2 apply (offline-emulated)",
+   "args": [
+    "pal25-hevc422"
+   ],
+   "text": "OPTIONAL (OFFLINE-EMULATED ONLY, NOT YET RUN ON PHYSICAL HARDWARE): PAL 25p HEVC 4:2:2 10-bit via XAVC S 4K 140M in appFw.so RAM (H37)."
+  },
+  {
+   "name": "PAL 25p HEVC 4:2:2 putback",
+   "args": [
+    "pal25-hevc422-putback"
+   ],
+   "text": "Put PAL 25p HEVC 4:2:2 VPC back to stock AVC High 4:2:2 10-bit (H38)."
   }
  ]
 }
