@@ -1,0 +1,43 @@
+{
+ "schema_version": 1,
+ "design": "lens_af_bypass_fx30_v1",
+ "build": "fx30_601",
+ "camera": "ILME-FX30 (FX30), firmware 6.01",
+ "kind": "ram_words",
+ "title": "Erlla Method 05 lens AF bypass (cpapp-b.bin single getter word 0x9f1458 -> return 0)",
+ "status": "OFFLINE-EMULATED ONLY \u2014 NOT YET RUN ON PHYSICAL HARDWARE",
+ "persistent_writes": false,
+ "emulated_image_sha256": "2877ba56332e9157bfea7610b2ac8561e6edfbea9c26ff8bafa0531f8fe3a247",
+ "load_base": "0x108000",
+ "apply_order": [
+  "0x9f1458"
+ ],
+ "putback_order": [
+  "0x9f1458"
+ ],
+ "sites": [
+  {
+   "ram_address": "0x9f1458",
+   "file_off": "0x8e9458",
+   "old": "42f21f00",
+   "new": "00207047",
+   "what": "Erlla Method 05 filter getter: movw r0, #0x201f -> movs r0, #0; bx lr"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x9f1448",
+   "file_off": "0x8e9448",
+   "len": 16,
+   "bytes": "022a88bf0123184000e0012008707047",
+   "what": "Erlla Method 05 filter setter tail immediately before getter 0x9f1458"
+  },
+  {
+   "ram_address": "0x9f145c",
+   "file_off": "0x8e945c",
+   "len": 16,
+   "bytes": "c0f2611000787047014611f8012f4b78",
+   "what": "Erlla Method 05 getter tail + next helper prologue immediately after 0x9f1458"
+  }
+ ]
+}

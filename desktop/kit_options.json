@@ -45,7 +45,8 @@
   "--no-meta",
   "--ddxbase",
   "--ibis-roll-lock",
-  "--awb"
+  "--awb",
+  "--lens-af-bypass"
  ],
  "modes": [
   {
@@ -262,6 +263,27 @@
     "awb-putback"
    ],
    "text": "Put the AWB FX2 priority tuning back to stock (+13 White/Ambience bias, A17)."
+  },
+  {
+   "name": "Lens AF bypass check (read-only)",
+   "args": [
+    "lens-af-check"
+   ],
+   "text": "READ-ONLY check (T15) for lens_af_bypass_fx30_v1: inspects 2 guards and getter word 0x9f1458 in cpapp-b.bin RAM. Zero writes."
+  },
+  {
+   "name": "Lens AF bypass apply (offline-emulated)",
+   "args": [
+    "lens-af-bypass"
+   ],
+   "text": "OPTIONAL (OFFLINE-EMULATED ONLY, NOT YET RUN ON PHYSICAL HARDWARE): bypass Erlla Method 05 third-party lens AF filter in cpapp-b.bin RAM (T16)."
+  },
+  {
+   "name": "Lens AF bypass putback",
+   "args": [
+    "lens-af-putback"
+   ],
+   "text": "Put Erlla Method 05 lens AF filter back to stock (T17)."
   }
  ]
 }
