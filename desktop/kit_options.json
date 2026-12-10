@@ -44,7 +44,8 @@
   "--no-screen",
   "--no-meta",
   "--ddxbase",
-  "--ibis-roll-lock"
+  "--ibis-roll-lock",
+  "--awb"
  ],
  "modes": [
   {
@@ -240,6 +241,27 @@
     "ibis-roll-lock-putback"
    ],
    "text": "Put the 4-Axis IBIS Roll Lock words back to stock 5-axis IBIS (I17)."
+  },
+  {
+   "name": "AWB FX2 priority check (read-only)",
+   "args": [
+    "awb-check"
+   ],
+   "text": "READ-ONLY check (A15) for awb_fx2_fx30_v1: inspects 3 guards and 3 consumer words in cpapp-b.bin RAM. Zero writes."
+  },
+  {
+   "name": "AWB FX2 priority apply (offline-emulated)",
+   "args": [
+    "awb"
+   ],
+   "text": "OPTIONAL (OFFLINE-EMULATED ONLY, NOT YET RUN ON PHYSICAL HARDWARE): FX2-style AWB Priority tuning in cpapp-b.bin RAM (White +97, Ambience -1)."
+  },
+  {
+   "name": "AWB FX2 priority putback",
+   "args": [
+    "awb-putback"
+   ],
+   "text": "Put the AWB FX2 priority tuning back to stock (+13 White/Ambience bias, A17)."
   }
  ]
 }

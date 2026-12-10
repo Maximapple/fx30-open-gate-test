@@ -133,9 +133,16 @@ WRITE_STEPS = {
             "apply ibisroll_fx30_v1 (4-Axis Anamorphic IBIS Roll Lock: 5 words in cpapp-b.bin RAM; OFFLINE-EMULATED ONLY)"),
     "I17": ("libJit_fx30_I17.so", "c629d255687b603ac1c3b42d8543dd0e60651d88a78731f948b7e14817a85875",
             "put back ibisroll_fx30_v1 (restore stock 5-axis IBIS)"),
+    # A15 / A16 / A17: FX2-style AWB Priority tuning (awb_fx2_fx30_v1; OFFLINE-EMULATED ONLY - NOT YET RUN ON PHYSICAL HARDWARE)
+    "A15": ("libJit_fx30_A15.so", "a8b6881fcc93fc7d15a52585b95f8552ae224be292dd4ee39714330f60c22ab4",
+            "check (read-only) awb_fx2_fx30_v1: 3 guards and 3 consumer words in cpapp-b.bin RAM; no write"),
+    "A16": ("libJit_fx30_A16.so", "91e5fe6724db6672a0289786c3eab282593f6848be943f45a839eeffe96752e6",
+            "apply awb_fx2_fx30_v1 (FX2-style AWB Priority tuning: White +97, Ambience -1; 3 words in cpapp-b.bin RAM; OFFLINE-EMULATED ONLY)"),
+    "A17": ("libJit_fx30_A17.so", "35423d8fda66b6eb3176aa5dbe0c04b7b7aa5fc901641cab76a1c2d4f4e8d039",
+            "put back awb_fx2_fx30_v1 (restore stock +13 AWB White/Ambience bias)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800, "A": 2300}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's
@@ -458,7 +465,7 @@ def known_answer(session, camera):
 def run_helper(data):
     """What loading the uploaded bytes gives on a model FX30: the real AArch64 code in Unicorn if it is installed, else a canned text."""
     if WHICH in WRITE_STEPS:                        # the write libraries are emulated by helper_fx30/emu_fx30_write.py (and emu_fx30_flash.py); here only the session flow
-        last = ("== level 15 verdict: READY: all guards and sites stock (canned)" if WHICH == "E15"
+        last = ("== level 15 verdict: READY: all guards and sites stock (canned)" if WHICH in ("E15", "A15")
                 else "== level 18 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH in ("F18", "V18")
                 else "DONE: every site holds the target bytes (canned)")
         text = "readcheck 1 level %s\neuid 0\n== level %s\n%s\n== done, bytes written before this line: 0\n" % (WHICH[1:], WHICH[1:], last)
