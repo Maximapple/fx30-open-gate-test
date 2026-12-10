@@ -134,18 +134,18 @@ WRITE_STEPS = {
     "I17": ("libJit_fx30_I17.so", "c629d255687b603ac1c3b42d8543dd0e60651d88a78731f948b7e14817a85875",
             "put back ibisroll_fx30_v1 (restore stock 5-axis IBIS)"),
     # m43..m45: Clean 3:2 pillarboxed HDMI & uncropped anamorphic HDMI de-squeeze (hdmi32_fx30_v1; OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)
-    "m43": ("libJit_fx30_hdmi43.so", "28d222ea6538daa1df366ad52647b105b41be85fd3e56a4334064d7a95a51a8c",
-            "check (read-only) hdmi32_fx30_v1: all 9 guards and 15 sites, no write (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
-    "m44": ("libJit_fx30_hdmi44.so", "31d81959bfc1aebaba6dcec2347626b846c43350508c9693eb667b380053fdc9",
+    "m43": ("libJit_fx30_hdmi43.so", "e0725d0cd5c36c898cb01092be4fb9a2bfcc5ac3c5dd9da65a2e7b0b5b4eb3d0",
+            "check (read-only) hdmi32_fx30_v1: all 9 guards and 15 unique sites (17 ordered writes), no write (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
+    "m44": ("libJit_fx30_hdmi44.so", "6d62a2fc46c3ac388eede9092f979d93d2a42b5d01d8b785616f222619ff012b",
             "apply hdmi32_fx30_v1 (Clean 3:2 pillarboxed HDMI 1620x1080/3240x2160 & uncropped 3:2 HDMI de-squeeze; OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
-    "m45": ("libJit_fx30_hdmi45.so", "6ff186937f05c92212335286233aeb7759ad899d17596abb588a3998aba3c125",
+    "m45": ("libJit_fx30_hdmi45.so", "f62dc58e664f8c1cec93ecd4311101a66437d536a0f05540e806d5ae821eff9f",
             "put back hdmi32_fx30_v1 (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
     # m46..m48: HDMI Cinema OSD / VDF & chunk 0x17 3:2 OSD preservation (hdmi32_pro_fx30_v1; OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)
-    "m46": ("libJit_fx30_hdmi46.so", "0db2eafd2d4ee87d73f2088c8ab46cd9e2cd4a0fb8dffacc133d9021f79cc13f",
+    "m46": ("libJit_fx30_hdmi46.so", "a64c29cca557b405e9c3936edb3af1e7fb5ee9bc7f8f7b5ae7bbdd7f7e6bc819",
             "check (read-only) hdmi32_pro_fx30_v1: all 9 guards and 70 sites, no write (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
-    "m47": ("libJit_fx30_hdmi47.so", "b7dc0cc47ea06cac35c43f03cb643a7d3254731118ff410643c248104b5664ea",
+    "m47": ("libJit_fx30_hdmi47.so", "2f495912adcfeb061638ddd7639ca6b6781e4d91169d7594eedc68a289369a5d",
             "apply hdmi32_pro_fx30_v1 (HDMI Cinema OSD / VDF & chunk 0x17 3:2 OSD rect preservation; OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
-    "m48": ("libJit_fx30_hdmi48.so", "ec60d5b5947b7e9aa520dba2f35efefec045e609f679587a1503e092b27366ce",
+    "m48": ("libJit_fx30_hdmi48.so", "a48c4a0cf40e8349245f415528ae03a7a2547957fcc8810543c4bba524da82f7",
             "put back hdmi32_pro_fx30_v1 (OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
