@@ -238,8 +238,13 @@ def build_hdmi32_fx30_v1(img: bytes):
         ],
     )
     check_no_straddling_32bit(new_pict[:-2], 0x1E3088)
-    # Write entry 0x1e3090 last after trampolines/branch targets are in place
-    pict_order = [0x1E3088, 0x1E308C, 0x1E309C, 0x1E3098, 0x1E3094, 0x1E3090]
+    # Two-phase 0x1e3090 write so no intermediate state in 0x1e3088..0x1e309f exposes a torn instruction:
+    # phase 1 installs `lsrs r0, r1, #16; b #0x1e30d0` (stock-equivalent full-rect path), then 0x1e3088..0x1e3094
+    # are written while dead, and phase 2 installs the final word at 0x1e3090 last.
+    phase1_0x1e3090 = bytes.fromhex("080c") + encode_thumb_b(0x1E3092, 0x1E30D0)
+    assert phase1_0x1e3090 == bytes.fromhex("080c1de0")
+    assert_disasm_full(phase1_0x1e3090, 0x1E3090, ["lsrs r0, r1, #0x10", "b #0x1e30d0"])
+    pict_tail_order = [0x1E3088, 0x1E308C, 0x1E309C, 0x1E3098, 0x1E3094]
 
     # 2. hdmi_desqueeze_ratio (0x1e33a8):
     #    1.5x (code 2): 0x1e33f8..0x1e3404 (3 aligned words; keep 0x1e3402 `tbb [pc, r0]` first halfword `dfe8`) + 0x1e345c
@@ -254,6 +259,13 @@ def build_hdmi32_fx30_v1(img: bytes):
     )
     assert_disasm_full(new_hd15[:-2], 0x1E33F8, ["blx r1", "movs r5, #4", "movs r4, #9", "cmp r0, #7", "bhi #0x1e344c"])
     check_no_straddling_32bit(new_hd15[:-2], 0x1E33F8)
+    # Two-phase 0x1e33fc write so `tbb [pc, r0]` is never unguarded and `r5` is never uninitialized:
+    # phase 1 installs `b #0x1e344c; cmp r0, #7` at 0x1e33fc (routing all aspects safely to alt-aspect fallback),
+    # then 0x1e3400 (`bhi #0x1e344c; tbb_hi`) and 0x1e33f8 (`blx r1; movs r5, #4`) are written while 0x1e3400..0x1e3404
+    # is isolated, and phase 2 activates `movs r4, #9; cmp r0, #7` at 0x1e33fc last.
+    phase1_0x1e33fc = encode_thumb_b(0x1E33FC, 0x1E344C) + bytes.fromhex("0728")
+    assert phase1_0x1e33fc == bytes.fromhex("26e00728")
+    assert_disasm_full(phase1_0x1e33fc, 0x1E33FC, ["b #0x1e344c", "cmp r0, #7"])
 
     stock_hd15b = rd(0x1E345C, 4)
     assert_disasm_full(stock_hd15b, 0x1E345C, ["beq #0x1e3468", "cmp r0, #5"])
@@ -293,30 +305,67 @@ def build_hdmi32_fx30_v1(img: bytes):
     new_crop = encode_thumb_b(0x663AF0, 0x663BC6) + stock_crop[2:]
     assert_disasm_full(new_crop[:2], 0x663AF0, ["b #0x663bc6"])
 
-    sites = []
-    for a in pict_order:
+    sites = [
+        {
+            "ram_address": "0x1e3090",
+            "old": stock_pict[8:12].hex(),
+            "new": phase1_0x1e3090.hex(),
+            "note": "picture_ratio 3:2 HDMI pillarbox phase-1 @ 0x1e3090 (lsrs r0, r1, #16; b 0x1e30d0)",
+        }
+    ]
+    for a in pict_tail_order:
         off = a - 0x1E3088
         sites.append({
             "ram_address": hex(a),
             "old": stock_pict[off : off + 4].hex(),
             "new": new_pict[off : off + 4].hex(),
-            "note": f"picture_ratio 3:2 HDMI pillarbox word @ {a:#x} (4B aligned, 0x1e3090 last)",
+            "note": f"picture_ratio 3:2 HDMI pillarbox word @ {a:#x} (4B aligned, phase-1 active)",
         })
-    for base, stock_b, new_b, label in (
-        (0x1E33F8, stock_hd15, new_hd15, "hdmi_desqueeze_ratio 1.5x (code 2): set 4/9 before TBB"),
+    sites.append({
+        "ram_address": "0x1e3090",
+        "old": phase1_0x1e3090.hex(),
+        "new": new_pict[8:12].hex(),
+        "note": "picture_ratio 3:2 HDMI pillarbox phase-2 final word @ 0x1e3090",
+    })
+    # Two-phase 1.5x (code 2) @ 0x1e33f8..0x1e3404
+    sites.append({
+        "ram_address": "0x1e33fc",
+        "old": stock_hd15[4:8].hex(),
+        "new": phase1_0x1e33fc.hex(),
+        "note": "hdmi_desqueeze_ratio 1.5x (code 2) phase-1 @ 0x1e33fc (b 0x1e344c; cmp r0, #7)",
+    })
+    sites.append({
+        "ram_address": "0x1e3400",
+        "old": stock_hd15[8:12].hex(),
+        "new": new_hd15[8:12].hex(),
+        "note": "hdmi_desqueeze_ratio 1.5x (code 2): bhi before TBB @ 0x1e3400 (phase-1 isolated)",
+    })
+    sites.append({
+        "ram_address": "0x1e33f8",
+        "old": stock_hd15[0:4].hex(),
+        "new": new_hd15[0:4].hex(),
+        "note": "hdmi_desqueeze_ratio 1.5x (code 2): movs r5, #4 @ 0x1e33f8 (phase-1 isolated)",
+    })
+    sites.append({
+        "ram_address": "0x1e33fc",
+        "old": phase1_0x1e33fc.hex(),
+        "new": new_hd15[4:8].hex(),
+        "note": "hdmi_desqueeze_ratio 1.5x (code 2) phase-2 final word @ 0x1e33fc (movs r4, #9; cmp r0, #7)",
+    })
+    for a, old_b, new_b, label in (
         (0x1E345C, stock_hd15b, new_hd15b, "hdmi_desqueeze_ratio 1.5x 16:9 keep 4/9 (skip 2.0x branch)"),
         (0x1E3468, stock_hd20, new_hd20, "hdmi_desqueeze_ratio 2.0x (code 4) 3/8 -> 1/3 (3:1 whole frame)"),
-        (0x1E34F0, stock_hd13_165, new_hd13_165, "hdmi_desqueeze_ratio 1.3x 20/39 & 1.65x 40/99 (16:9)"),
+        (0x1E34F0, stock_hd13_165[0:4], new_hd13_165[0:4], "hdmi_desqueeze_ratio 1.3x 20/39 (16:9)"),
+        (0x1E34F8, stock_hd13_165[8:12], new_hd13_165[8:12], "hdmi_desqueeze_ratio 1.65x den 44 -> 99 (shrink before num->40)"),
+        (0x1E34F4, stock_hd13_165[4:8], new_hd13_165[4:8], "hdmi_desqueeze_ratio 1.65x num 15 -> 40"),
         (0x663AF0, stock_crop, new_crop, "desqueeze 2.0x 4:3 centre crop disabled (0x663af0 bne->b, disjoint from S16)"),
     ):
-        for off in range(0, len(stock_b), 4):
-            a = base + off
-            sites.append({
-                "ram_address": hex(a),
-                "old": stock_b[off : off + 4].hex(),
-                "new": new_b[off : off + 4].hex(),
-                "note": f"{label} @ {a:#x}",
-            })
+        sites.append({
+            "ram_address": hex(a),
+            "old": old_b.hex(),
+            "new": new_b.hex(),
+            "note": f"{label} @ {a:#x}",
+        })
 
     guard_specs = [
         (0x1E3078, 16, "picture_ratio rounding before 0x1e3088"),
@@ -360,7 +409,8 @@ def build_hdmi32_fx30_v1(img: bytes):
         ],
         "summary": {
             "sites": len(sites),
-            "bytes": len(sites) * 4,
+            "unique_sites": len({s["ram_address"] for s in sites}),
+            "bytes": len({s["ram_address"] for s in sites}) * 4,
             "guards": len(guards),
             "all_words_4byte_aligned": True,
             "zero_torn_thumb2_halfwords": True,
@@ -631,12 +681,21 @@ def write_expected_header(design: dict, out_path: Path):
         "",
         "static const struct ram_word ram_words[] = {",
     ]
+    first_val = {}
+    last_val = {}
     for s in sites:
         a = int(s["ram_address"], 16)
         old_b = bytes.fromhex(s["old"])
         new_b = bytes.fromhex(s["new"])
-        assert a % 4 == 0 and len(old_b) == 4 and len(new_b) == 4
+        assert a % 4 == 0 and len(old_b) == 4 and len(new_b) == 4 and old_b != new_b
+        if a in last_val:
+            assert old_b == last_val[a], f"Unchained write at {a:#x}: old {old_b.hex()} != prev new {last_val[a].hex()}"
+        else:
+            first_val[a] = old_b
+        last_val[a] = new_b
         lines.append(f"    {{ 0x{a:08x}U, {{ {hx(old_b)} }}, {{ {hx(new_b)} }} }}, /* {s['note']} */")
+    for a in first_val:
+        assert first_val[a] != last_val[a], f"Chained writes cancel out at {a:#x}"
     lines += ["};", "", "static const struct ram_guard ram_guards[] = {"]
     for g in guards:
         a = int(g["ram_address"], 16)
@@ -659,6 +718,12 @@ def main():
 
     DESIGNS_DIR.mkdir(parents=True, exist_ok=True)
     for design in (build_hdmi32_fx30_v1(img), build_hdmi32_pro_fx30_v1(img, zig_cc)):
+        seen_stock = {}
+        for s in design["sites"]:
+            a = int(s["ram_address"], 16)
+            if a not in seen_stock:
+                seen_stock[a] = bytes.fromhex(s["old"])
+                assert img[a - CP_BASE : a - CP_BASE + 4] == seen_stock[a], f"Stock mismatch at {a:#x}"
         out_json = DESIGNS_DIR / f"{design['design']}.json"
         out_h = HELPER_DIR / f"expected_words_{design['design']}.h"
         out_json.write_text(json.dumps(design, indent=1) + "\n", encoding="utf8")

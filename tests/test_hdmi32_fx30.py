@@ -8,12 +8,29 @@ import os
 import struct
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
+from capstone import CS_ARCH_ARM, CS_GRP_JUMP, CS_MODE_THUMB, Cs
+from capstone.arm import (
+    ARM_CC_AL,
+    ARM_INS_B,
+    ARM_INS_BX,
+    ARM_OP_IMM,
+    ARM_OP_MEM,
+    ARM_OP_REG,
+    ARM_REG_IP,
+    ARM_REG_PC,
+    ARM_REG_R0,
+    ARM_REG_R8,
+    ARM_REG_SB,
+    ARM_REG_SP,
+)
 from unicorn import (
     UC_ARCH_ARM,
     UC_ARCH_ARM64,
+    UC_ERR_FETCH_PROT,
     UC_ERR_WRITE_PROT,
     UC_HOOK_CODE,
     UC_HOOK_INTR,
@@ -46,6 +63,7 @@ from unicorn.arm_const import (
     UC_ARM_REG_R2,
     UC_ARM_REG_R3,
     UC_ARM_REG_R4,
+    UC_ARM_REG_R5,
     UC_ARM_REG_R8,
     UC_ARM_REG_R9,
     UC_ARM_REG_R10,
@@ -262,9 +280,12 @@ def make_ram_from_designs(cpapp=None) -> bytearray:
     else:
         for fname in ("hdmi32_fx30_v1.json", "hdmi32_pro_fx30_v1.json"):
             d = json.loads((DESIGNS / fname).read_text(encoding="utf8"))
+            seen_sites = set()
             for s in d["sites"]:
                 a = int(s["ram_address"], 16)
-                ram[a - CP_RAM_BASE : a - CP_RAM_BASE + 4] = bytes.fromhex(s["old"])
+                if a not in seen_sites:
+                    seen_sites.add(a)
+                    ram[a - CP_RAM_BASE : a - CP_RAM_BASE + 4] = bytes.fromhex(s["old"])
             for g in d["guards"]:
                 a = int(g["ram_address"], 16)
                 b = bytes.fromhex(g["bytes"])
@@ -321,6 +342,151 @@ def setup_fake_obj(mu, stub_base: int, dsq_code=0, dsq_active=0, aspect=2, aspec
     return obj
 
 
+def walk_thumb_cfg(ram: bytearray, entries: list, code_ranges: list, allowed_store_fn, baseline_tbb=(0x1E3036, 0x1E33CA)):
+    """Static Thumb-2 CFG walker checking decode integrity, PC-as-store-source, stray stores, and unguarded TBB."""
+    md = Cs(CS_ARCH_ARM, CS_MODE_THUMB)
+    md.detail = True
+    in_ranges = lambda a: any(lo <= a < hi for lo, hi in code_ranges)
+
+    visited = set()
+    decoded_insns = {}
+    issues = []
+    work = [(e, None) for e in entries]
+
+    while work:
+        addr, cmp_state = work.pop()
+        key = (addr, cmp_state)
+        if key in visited or not in_ranges(addr):
+            continue
+        visited.add(key)
+
+        off = addr - CP_RAM_BASE
+        insns = list(md.disasm(bytes(ram[off : off + 4]), addr, count=1))
+        if not insns or insns[0].address != addr:
+            issues.append(("decode_failure", addr, ram[off : off + 4].hex()))
+            continue
+        insn = insns[0]
+        mnem = insn.mnemonic
+        op_str = insn.op_str
+        decoded_insns[addr] = (insn.size, mnem, op_str, bytes(insn.bytes))
+        next_addr = addr + insn.size
+
+        for b_off in range(1, insn.size):
+            if addr + b_off in decoded_insns:
+                issues.append(("mid_insn_overlap", addr, f"{mnem} {op_str}"))
+
+        base_mnem = mnem.split(".")[0]
+        if base_mnem in ("str", "strb", "strh", "strd", "stm", "stmdb", "stmia", "push"):
+            ops = insn.operands
+            src_ops = ops[:-1] if base_mnem.startswith("str") else ops
+            if base_mnem == "strd":
+                src_ops = ops[:2]
+            for o in src_ops:
+                if o.type == ARM_OP_REG and o.reg == ARM_REG_PC:
+                    issues.append(("pc_store_source", addr, f"{mnem} {op_str}"))
+            if not allowed_store_fn(addr, insn):
+                issues.append(("stray_store", addr, f"{mnem} {op_str}"))
+
+        if base_mnem == "tbb":
+            idx_reg = insn.operands[0].mem.index
+            strict_ok = (
+                cmp_state is not None
+                and cmp_state[0] == ARM_REG_R0
+                and cmp_state[2] is True
+                and cmp_state[3] is True
+            )
+            if not strict_ok and addr not in baseline_tbb:
+                issues.append(("unguarded_tbb", addr, f"{mnem} {op_str} cmp_state={cmp_state}"))
+            if cmp_state is not None and cmp_state[0] == idx_reg and cmp_state[2] is True:
+                limit = cmp_state[1]
+                for idx in range(limit + 1):
+                    tb = ram[(addr + 4 + idx) - CP_RAM_BASE]
+                    work.append(((addr + 4) + 2 * tb, None))
+            continue
+
+        if insn.id == ARM_INS_BX:
+            continue
+        if base_mnem == "pop" and any(o.type == ARM_OP_REG and o.reg == ARM_REG_PC for o in insn.operands):
+            continue
+        if insn.group(CS_GRP_JUMP) and insn.operands and insn.operands[-1].type == ARM_OP_IMM:
+            tgt = insn.operands[-1].imm
+            if insn.id == ARM_INS_B and insn.cc == ARM_CC_AL:
+                if in_ranges(tgt):
+                    work.append((tgt, None))
+                continue
+            if in_ranges(tgt):
+                work.append((tgt, None))
+            if mnem in ("bhi", "bhi.w") and cmp_state is not None:
+                next_cmp = (cmp_state[0], cmp_state[1], True, insn.size == 2)
+            else:
+                next_cmp = None
+            work.append((next_addr, next_cmp))
+            continue
+        if base_mnem == "bl":
+            tgt = insn.operands[0].imm
+            if in_ranges(tgt):
+                work.append((tgt, None))
+            work.append((next_addr, None))
+            continue
+        if base_mnem == "blx":
+            work.append((next_addr, None))
+            continue
+
+        next_cmp = cmp_state
+        if base_mnem == "cmp" and len(insn.operands) == 2 and insn.operands[0].type == ARM_OP_REG and insn.operands[1].type == ARM_OP_IMM:
+            next_cmp = (insn.operands[0].reg, insn.operands[1].imm, False, False)
+        elif cmp_state is not None:
+            _, written_regs = insn.regs_access()
+            if cmp_state[0] in written_regs:
+                next_cmp = None
+
+        work.append((next_addr, next_cmp))
+
+    return decoded_insns, issues
+
+
+def _hdmi32_allowed_store(addr: int, insn) -> bool:
+    base_mnem = insn.mnemonic.split(".")[0]
+    if base_mnem == "push":
+        return True
+    if 0x1E3024 <= addr < 0x1E3114:
+        if base_mnem == "strh" and len(insn.operands) == 2 and insn.operands[1].type == ARM_OP_MEM:
+            m = insn.operands[1].mem
+            return m.base == ARM_REG_IP and m.index == 0 and m.disp in (0, 2, 4, 6)
+        return False
+    if 0x1E33A8 <= addr < 0x1E34FC:
+        if base_mnem == "strh" and len(insn.operands) == 2 and insn.operands[1].type == ARM_OP_MEM:
+            m = insn.operands[1].mem
+            return m.base == ARM_REG_SB and m.index == 0 and m.disp in (2, 6)
+        return False
+    if 0x663ADA <= addr < 0x663BD0:
+        if base_mnem == "str" and len(insn.operands) == 2 and insn.operands[1].type == ARM_OP_MEM:
+            m = insn.operands[1].mem
+            return m.base == ARM_REG_SP and -16 <= m.disp <= 16
+        if base_mnem == "strh" and len(insn.operands) == 2 and insn.operands[1].type == ARM_OP_MEM:
+            m = insn.operands[1].mem
+            return m.base == ARM_REG_R8 and m.index == 0 and m.disp in (0xC, 0x10)
+        return False
+    return False
+
+
+def _hdmi32_pro_allowed_store(addr: int, insn) -> bool:
+    base_mnem = insn.mnemonic.split(".")[0]
+    if base_mnem == "push":
+        return True
+    if base_mnem in ("str", "strd", "strh") and insn.operands[-1].type == ARM_OP_MEM:
+        m = insn.operands[-1].mem
+        if m.base == ARM_REG_SP and 0 <= m.disp <= 0x60:
+            return True
+    if 0x00B797D0 <= addr < 0x00B79940:
+        if base_mnem == "strh" and insn.operands[-1].type == ARM_OP_MEM:
+            m = insn.operands[-1].mem
+            return (m.base == ARM_REG_R0 and m.index == 0 and m.disp in (0, 2, 4, 6)) or (
+                m.base == ARM_REG_SP and 0 <= m.disp <= 0x60
+            )
+    return False
+
+
 class Hdmi32Fx30Tests(unittest.TestCase):
     def test_libraries_present_pinned_case_safe_and_audited(self):
         for step in ("m43", "m44", "m45", "m46", "m47", "m48"):
@@ -352,8 +518,9 @@ class Hdmi32Fx30Tests(unittest.TestCase):
             for s in d["sites"]:
                 a = int(s["ram_address"], 16)
                 self.assertEqual(a % 4, 0, s)
-                seen.add(a)
-                ours.append((d["design"], a, a + 4))
+                if a not in seen:
+                    seen.add(a)
+                    ours.append((d["design"], a, a + 4))
             for g in d["guards"]:
                 a = int(g["ram_address"], 16)
                 n = len(bytes.fromhex(g["bytes"]))
@@ -686,6 +853,293 @@ class Hdmi32Fx30Tests(unittest.TestCase):
             self.assertTrue(mac.is_file(), mac)
             self.assertTrue(win.is_file(), win)
             self.assertTrue(os.access(mac, os.X_OK), mac)
+
+    def test_phase1_order_and_chain_validation(self):
+        d = json.loads((DESIGNS / "hdmi32_fx30_v1.json").read_text(encoding="utf8"))
+        expected_m44 = [
+            ("0x1e3090", "0020acf8", "080c1de0"),
+            ("0x1e3088", "0020acf8", "080c21e0"),
+            ("0x1e308c", "04102de0", "0320ece7"),
+            ("0x1e309c", "1de08ab2", "f4e78ab2"),
+            ("0x1e3098", "0200080c", "002bf7d0"),
+            ("0x1e3094", "0000acf8", "4ff0020e"),
+            ("0x1e3090", "080c1de0", "022af9d1"),
+            ("0x1e33fc", "26d80325", "26e00728"),
+            ("0x1e3400", "0824dfe8", "24d8dfe8"),
+            ("0x1e33f8", "88470728", "88470425"),
+            ("0x1e33fc", "26e00728", "09240728"),
+            ("0x1e345c", "04d00528", "15d00528"),
+            ("0x1e3468", "03250824", "01250324"),
+            ("0x1e34f0", "2d256824", "14252724"),
+            ("0x1e34f8", "2c24c6e7", "6324c6e7"),
+            ("0x1e34f4", "c9e70f25", "c9e72825"),
+            ("0x663af0", "69d116f0", "69e016f0"),
+        ]
+        got_m44 = [(s["ram_address"], s["old"], s["new"]) for s in d["sites"]]
+        self.assertEqual(got_m44, expected_m44)
+        self.assertEqual(d["summary"]["sites"], 17)
+        self.assertEqual(d["summary"]["unique_sites"], 15)
+        self.assertEqual(d["summary"]["bytes"], 60)
+
+        md = Cs(CS_ARCH_ARM, CS_MODE_THUMB)
+        dis_pict = [f"{i.mnemonic} {i.op_str}".strip() for i in md.disasm(bytes.fromhex("080c1de0"), 0x1E3090)]
+        self.assertEqual(dis_pict, ["lsrs r0, r1, #0x10", "b #0x1e30d0"])
+        dis_hd15 = [f"{i.mnemonic} {i.op_str}".strip() for i in md.disasm(bytes.fromhex("26e00728"), 0x1E33FC)]
+        self.assertEqual(dis_hd15, ["b #0x1e344c", "cmp r0, #7"])
+
+        sys.path.insert(0, str(ROOT / "windows/tools/modding/fx30"))
+        import gen_fx30_hdmi32  # noqa: E402
+        bad_design = {
+            "design": "bad_chain_test",
+            "generated_by": "test",
+            "status": "TEST",
+            "sites": [
+                {"ram_address": "0x1e3090", "old": "0020acf8", "new": "080c1de0", "note": "p1"},
+                {"ram_address": "0x1e3090", "old": "deadbeef", "new": "022af9d1", "note": "broken"},
+            ],
+            "guards": [],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(AssertionError):
+                gen_fx30_hdmi32.write_expected_header(bad_design, Path(td) / "unused_bad_chain.h")
+
+    def test_aarch64_elf_two_phase_partly_resume_and_rollback(self):
+        cpapp = find_cpapp()
+        ram0 = make_ram_from_designs(cpapp)
+        d = json.loads((DESIGNS / "hdmi32_fx30_v1.json").read_text(encoding="utf8"))
+        elves = {k: parse_elf64(fx30_run.S3 / fx30_run.WRITE_STEPS[k][0]) for k in ("m43", "m44", "m45")}
+        ram_final = bytearray(ram0)
+        apply_design_to_ram(ram_final, "hdmi32_fx30_v1")
+
+        # 1. Phase-1 PARTLY check (m43) after 1, 4 writes (0x1e3090 phase-1) and 8 writes (0x1e33fc phase-1)
+        for k, expect_partly in ((1, "0x001e3090"), (4, "0x001e3090"), (8, "0x001e33fc")):
+            part = bytearray(ram0)
+            for s in d["sites"][:k]:
+                a = int(s["ram_address"], 16)
+                part[a - CP_RAM_BASE : a - CP_RAM_BASE + 4] = bytes.fromhex(s["new"])
+            txt, st = run_elf_on_ram(elves["m43"], part)
+            self.assertEqual(len(st["dma_writes"]), 0)
+            self.assertIn("verdict: PARTLY APPLIED:", txt)
+            self.assertNotIn("!! OTHER", txt)
+            self.assertIn(f"site {expect_partly}: PARTLY", txt)
+            site_lines = [ln for ln in txt.splitlines() if ln.startswith("site ")]
+            self.assertEqual(len(site_lines), 15)
+
+        # 2. Resume apply (m44) from k=1, k=4, k=8, k=11
+        for k in (1, 4, 8, 11):
+            res = bytearray(ram0)
+            for s in d["sites"][:k]:
+                a = int(s["ram_address"], 16)
+                res[a - CP_RAM_BASE : a - CP_RAM_BASE + 4] = bytes.fromhex(s["new"])
+            txt, _ = run_elf_on_ram(elves["m44"], res)
+            self.assertIn("DONE:", txt)
+            self.assertEqual(res, ram_final)
+            chk, _ = run_elf_on_ram(elves["m43"], res)
+            self.assertIn("verdict: APPLIED:", chk)
+
+        # 3. Resume putback (m45) from interrupted apply (k=8) and interrupted putback (m45 k=10)
+        for is_putback, prefix in ((False, d["sites"][:8]), (True, list(reversed(d["sites"]))[:10])):
+            res = bytearray(ram_final) if is_putback else bytearray(ram0)
+            for s in prefix:
+                a = int(s["ram_address"], 16)
+                res[a - CP_RAM_BASE : a - CP_RAM_BASE + 4] = bytes.fromhex(s["old"] if is_putback else s["new"])
+            txt, _ = run_elf_on_ram(elves["m45"], res)
+            self.assertIn("DONE:", txt)
+            self.assertEqual(res, ram0)
+            chk, _ = run_elf_on_ram(elves["m43"], res)
+            self.assertIn("verdict: READY:", chk)
+
+        # 4. Mid-apply write-failure rollback after both 0x1e3090 & 0x1e33fc wrote twice (write 12)
+        fail_apply = bytearray(ram0)
+        txt, _ = run_elf_on_ram(elves["m44"], fail_apply, fail_on_write_num=12)
+        self.assertIn("NOT DONE:", txt)
+        self.assertEqual(fail_apply, ram0)
+
+        # 5. Mid-putback write-failure rollback after 0x1e33fc and 0x1e3090 reverted to phase-1 (write 12)
+        fail_put = bytearray(ram_final)
+        txt, _ = run_elf_on_ram(elves["m45"], fail_put, fail_on_write_num=12)
+        self.assertIn("NOT DONE:", txt)
+        self.assertEqual(fail_put, ram_final)
+
+        # 6. Unknown bytes at chained site -> m43 NOT READY (!! OTHER) and m44/m45 refuse without writing
+        for addr in (0x1E3090, 0x1E33FC):
+            bad = bytearray(ram0)
+            bad[addr - CP_RAM_BASE : addr - CP_RAM_BASE + 4] = bytes.fromhex("deadbeef")
+            txt, _ = run_elf_on_ram(elves["m43"], bad)
+            self.assertIn("verdict: NOT READY:", txt)
+            self.assertIn(f"site 0x{addr:08x}: !! OTHER", txt)
+            for step in ("m44", "m45"):
+                txt, st = run_elf_on_ram(elves[step], bad)
+                self.assertIn("nothing is written", txt)
+                self.assertEqual(len(st["dma_writes"]), 0)
+
+    def test_intermediate_states_cfg_and_unicorn_simulation(self):
+        cpapp = find_cpapp()
+        if cpapp is None:
+            self.skipTest("FX30 6.01 cpapp-b.bin not present on machine")
+        ram0 = make_ram_from_designs(cpapp)
+        d = json.loads((DESIGNS / "hdmi32_fx30_v1.json").read_text(encoding="utf8"))
+        sites = d["sites"]
+        ram_final = bytearray(ram0)
+        apply_design_to_ram(ram_final, "hdmi32_fx30_v1")
+
+        h32_entries = [0x1E3024, 0x1E33A8, 0x663ADA]
+        h32_ranges = [(0x1E3024, 0x1E3114), (0x1E33A8, 0x1E34FC), (0x663ADA, 0x663BD0)]
+        stock_insns, stock_issues = walk_thumb_cfg(ram0, h32_entries, h32_ranges, _hdmi32_allowed_store)
+        final_insns, final_issues = walk_thumb_cfg(ram_final, h32_entries, h32_ranges, _hdmi32_allowed_store)
+        self.assertEqual(stock_issues, [])
+        self.assertEqual(final_issues, [])
+
+        # Negative regression: prove CFG walker catches the old unchained order's torn strh.w / pc_store_source / unguarded TBB
+        old_order = [
+            ("0x1e3088", "080c21e0"), ("0x1e308c", "0320ece7"), ("0x1e309c", "f4e78ab2"),
+            ("0x1e3098", "002bf7d0"), ("0x1e3094", "4ff0020e"), ("0x1e3090", "022af9d1"),
+            ("0x1e33f8", "88470425"), ("0x1e33fc", "09240728"), ("0x1e3400", "24d8dfe8"),
+        ]
+        old_ram = bytearray(ram0)
+        old_issue_kinds = set()
+        for addr_s, val_s in old_order:
+            a = int(addr_s, 16)
+            old_ram[a - CP_RAM_BASE : a - CP_RAM_BASE + 4] = bytes.fromhex(val_s)
+            _, issues_k = walk_thumb_cfg(old_ram, h32_entries, h32_ranges, _hdmi32_allowed_store)
+            old_issue_kinds.update(k for k, _, _ in issues_k)
+        self.assertIn("stray_store", old_issue_kinds)
+        self.assertIn("pc_store_source", old_issue_kinds)
+        self.assertIn("unguarded_tbb", old_issue_kinds)
+
+        apply_states = [bytearray(ram0)]
+        for s in sites:
+            nxt = bytearray(apply_states[-1])
+            a = int(s["ram_address"], 16)
+            nxt[a - CP_RAM_BASE : a - CP_RAM_BASE + 4] = bytes.fromhex(s["new"])
+            apply_states.append(nxt)
+        self.assertEqual(apply_states[-1], ram_final)
+
+        putback_states = [bytearray(ram_final)]
+        for s in reversed(sites):
+            nxt = bytearray(putback_states[-1])
+            a = int(s["ram_address"], 16)
+            nxt[a - CP_RAM_BASE : a - CP_RAM_BASE + 4] = bytes.fromhex(s["old"])
+            putback_states.append(nxt)
+        self.assertEqual(putback_states[-1], ram0)
+
+        expected_phase1 = {
+            0x1E3090: (2, "lsrs", "r0, r1, #0x10", bytes.fromhex("080c")),
+            0x1E3092: (2, "b", "#0x1e30d0", bytes.fromhex("1de0")),
+            0x1E33FC: (2, "b", "#0x1e344c", bytes.fromhex("26e0")),
+            0x1E33FE: (2, "cmp", "r0, #7", bytes.fromhex("0728")),
+        }
+
+        guard_sentinel = bytes.fromhex("a55a5aa5") * 4
+
+        def run_dsq(ram_img, code, out_w, aspect_val):
+            mu2, STACK2, STUB2, STOP2 = make_thumb_uc(ram_img)
+            obj = setup_fake_obj(mu2, STUB2, dsq_code=code, dsq_active=1, aspect=aspect_val, aspect_alt=2, interlace=0)
+            out_r = STUB2 + 0x900
+            mu2.mem_write(out_r - 16, guard_sentinel)
+            mu2.mem_write(out_r, struct.pack("<4H", (1920 - out_w) // 2, 0, out_w, 1080))
+            mu2.mem_write(out_r + 8, guard_sentinel)
+            sp2 = STACK2 + 0x10000
+            mu2.mem_write(sp2, struct.pack("<I", obj))
+            mu2.reg_write(UC_ARM_REG_SP, sp2)
+            mu2.reg_write(UC_ARM_REG_R2, (1080 << 16) | 1920)
+            mu2.reg_write(UC_ARM_REG_R3, out_r)
+            mu2.reg_write(UC_ARM_REG_R5, 0x1234)  # poison R5 to catch uninitialized numerator reads
+            mu2.reg_write(UC_ARM_REG_LR, STOP2 | 1)
+            mu2.emu_start(0x1E33A8 | 1, STOP2, count=10000)
+            self.assertEqual(mu2.mem_read(out_r - 16, 16), guard_sentinel)
+            self.assertEqual(mu2.mem_read(out_r + 8, 16), guard_sentinel)
+            _, y, _, h = struct.unpack("<4H", mu2.mem_read(out_r, 8))
+            return y, h
+
+        dsq_baselines = {}
+        for code in (1, 2, 3, 4):
+            for out_w in (1920, 1620):
+                for aspect_val in (0, 1, 2, 3, 7, 8, 9):
+                    syh = run_dsq(ram0, code, out_w, aspect_val)
+                    fyh = run_dsq(ram_final, code, out_w, aspect_val)
+                    dsq_baselines[(code, out_w, aspect_val)] = (syh, fyh)
+
+        for direction, states in (("apply", apply_states), ("putback", putback_states)):
+            for k, ram_k in enumerate(states):
+                insns_k, issues_k = walk_thumb_cfg(ram_k, h32_entries, h32_ranges, _hdmi32_allowed_store)
+                self.assertEqual(issues_k, [], f"{direction} k={k} CFG issues: {issues_k}")
+
+                for addr, val in insns_k.items():
+                    if val == stock_insns.get(addr) or val == final_insns.get(addr):
+                        continue
+                    self.assertIn(addr, expected_phase1, f"{direction} k={k} unexpected insn @ {addr:#x}: {val}")
+                    self.assertEqual(val, expected_phase1[addr], f"{direction} k={k} bad phase-1 @ {addr:#x}: {val}")
+
+                mu, STACK, STUB, STOP = make_thumb_uc(ram_k)
+                rect_buf = STUB + 0x900
+                mu.mem_write(rect_buf - 16, guard_sentinel)
+                mu.mem_write(rect_buf + 8, guard_sentinel)
+
+                def call_pict(panel_w, panel_h, panel_type, aspect_idx, fit):
+                    sp = STACK + 0x10000
+                    mu.mem_write(rect_buf, b"\x00" * 8)
+                    mu.mem_write(sp, struct.pack("<II", fit, rect_buf))
+                    mu.reg_write(UC_ARM_REG_SP, sp)
+                    mu.reg_write(UC_ARM_REG_R1, (panel_h << 16) | panel_w)
+                    mu.reg_write(UC_ARM_REG_R2, panel_type)
+                    mu.reg_write(UC_ARM_REG_R3, aspect_idx)
+                    mu.reg_write(UC_ARM_REG_LR, STOP | 1)
+                    mu.emu_start(0x1E3024 | 1, STOP, count=5000)
+                    self.assertEqual(mu.mem_read(rect_buf - 16, 16), guard_sentinel)
+                    self.assertEqual(mu.mem_read(rect_buf + 8, 16), guard_sentinel)
+                    return struct.unpack("<4H", mu.mem_read(rect_buf, 8))
+
+                self.assertEqual(call_pict(1920, 1080, 2, 2, 2), (0, 0, 1920, 1080), f"{direction} k={k}")
+                self.assertEqual(call_pict(1920, 1080, 2, 2, 1), (0, 0, 1920, 1080), f"{direction} k={k}")
+                self.assertEqual(call_pict(1440, 1080, 1, 0, 0), (0, 0, 1440, 1080), f"{direction} k={k}")
+                self.assertEqual(call_pict(1440, 1080, 1, 2, 3), (0, 135, 1440, 810), f"{direction} k={k}")
+                hdmi_rect = call_pict(1920, 1080, 2, 2, 0)
+                is_phase2 = (k >= 7) if direction == "apply" else (k < 11)
+                self.assertEqual(hdmi_rect, (150, 0, 1620, 1080) if is_phase2 else (0, 0, 1920, 1080), f"{direction} k={k}")
+
+                # Desqueeze execution across all 4 codes & aspect values (including 1, 7, 8, 9) with non-zero R5 poison!
+                in_hd15_phase1 = (direction == "apply" and 8 <= k <= 10) or (direction == "putback" and 7 <= k <= 9)
+                for (code, out_w, aspect_val), (stock_yh, final_yh) in dsq_baselines.items():
+                    y, h = run_dsq(ram_k, code, out_w, aspect_val)
+                    self.assertGreater(h, 0, f"{direction} k={k} code={code} aspect={aspect_val} h=0")
+                    self.assertLessEqual(y + h, 1080, f"{direction} k={k} code={code} aspect={aspect_val} y+h={y+h}")
+                    if code == 2 and in_hd15_phase1:
+                        # Phase-1 at 0x1e33fc routes all aspects to 0x1e344c (alt-aspect fallback; aspect_alt=2 gives stock 3/8)
+                        exp_fb = (180, 720) if out_w == 1920 else (236, 608)
+                        self.assertEqual((y, h), exp_fb, f"{direction} k={k} code={code} aspect={aspect_val}")
+                    elif aspect_val in (0, 2) and code != 4:
+                        self.assertEqual((y, h), (0, 1080), f"{direction} k={k} code={code} aspect={aspect_val}")
+                    elif code == 3 and aspect_val in (3, 8, 9) and ((direction == "apply" and k == 15) or (direction == "putback" and k == 2)):
+                        # Denominator 44 -> 99 written before numerator 15 -> 40: 15/99 intermediate (no overshoot/underflow!)
+                        exp_split = (394, 292) if out_w == 1920 else (418, 244)
+                        self.assertEqual((y, h), exp_split, f"{direction} k={k} code={code} out_w={out_w}")
+                    else:
+                        self.assertIn((y, h), (stock_yh, final_yh), f"{direction} k={k} code={code} out_w={out_w} aspect={aspect_val}")
+
+        # Verify all intermediate states (apply + putback) of hdmi32_pro_fx30_v1
+        pro_entries = [0x1E3214, 0x661F2C, 0x662064]
+        pro_ranges = [(0x1E3214, 0x1E3260), (0x661F2C, 0x661F50), (0x662064, 0x662088), (0x00B797D0, 0x00B79940)]
+        pro_doc = json.loads((DESIGNS / "hdmi32_pro_fx30_v1.json").read_text(encoding="utf8"))
+        cur = bytearray(ram0)
+        _, issues = walk_thumb_cfg(cur, pro_entries, pro_ranges, _hdmi32_pro_allowed_store, baseline_tbb=())
+        self.assertEqual(issues, [])
+        for k, s in enumerate(pro_doc["sites"], 1):
+            a = int(s["ram_address"], 16)
+            cur[a - CP_RAM_BASE : a - CP_RAM_BASE + 4] = bytes.fromhex(s["new"])
+            _, issues = walk_thumb_cfg(cur, pro_entries, pro_ranges, _hdmi32_pro_allowed_store, baseline_tbb=())
+            self.assertEqual(issues, [], f"hdmi32_pro apply k={k}: {issues}")
+        for k, s in enumerate(reversed(pro_doc["sites"]), 1):
+            a = int(s["ram_address"], 16)
+            cur[a - CP_RAM_BASE : a - CP_RAM_BASE + 4] = bytes.fromhex(s["old"])
+            _, issues = walk_thumb_cfg(cur, pro_entries, pro_ranges, _hdmi32_pro_allowed_store, baseline_tbb=())
+            self.assertEqual(issues, [], f"hdmi32_pro putback k={k}: {issues}")
+
+        # Verify XN=1 enforcement on .rodata (>= 0xb7a000) faults on execution
+        mu_xn, _, _, STOP_XN = make_thumb_uc(ram0)
+        with self.assertRaises(UcError) as ctx:
+            mu_xn.emu_start(0x00B7A000 | 1, STOP_XN, count=10)
+        self.assertEqual(ctx.exception.errno, UC_ERR_FETCH_PROT)
 
 
 if __name__ == "__main__":

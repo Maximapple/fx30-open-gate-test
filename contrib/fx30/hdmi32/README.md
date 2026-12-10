@@ -7,9 +7,9 @@
 ## Stock vs. Ported on ILME-FX30 6.01
 
 - **Already stock / handled by `S16`**: FX30 6.01 includes 4 De-Squeeze Display menu ratios (`1=1.3x, 2=1.5x, 3=1.65x, 4=2.0x`), and `lcd32dsq_fx30_v1` (`S16`) sets LCD 3:2 `picture_ratio`, LCD `desqueeze_ratio`, and disables `2.0x` 4:3 centre crop at `0x663b0c` / `0x663b3c`.
-- **Added by `hdmi32_fx30_v1` (`m43..m45`, `libJit_fx30_hdmi43.so..hdmi45.so`, 15 sites, 9 guards)**:
-  - `picture_ratio` (`0x1e3024`) HDMI pillarbox path (`fit == 2`, `0x1e3088..0x1e309c`, `0x1e3090` written last, zero overlap with `S16`'s `0x1e3048..0x1e304c`): scales 16:9 HDMI to 3:2 (`1620x1080` in `1920x1080`, `3240x2160` in `3840x2160`).
-  - `hdmi_desqueeze_ratio` (`0x1e33a8`): updates all four stock ratios for 3:2 HDMI active area (`1.3x = 20/39`, `1.5x = 4/9`, `1.65x = 40/99`, `2.0x = 1/3`) at `0x1e33f8..0x1e3400`, `0x1e345c`, `0x1e3468`, `0x1e34f0..0x1e34f8`.
+- **Added by `hdmi32_fx30_v1` (`m43..m45`, `libJit_fx30_hdmi43.so..hdmi45.so`, 15 unique sites / 17 ordered writes, 9 guards)**:
+  - `picture_ratio` (`0x1e3024`) HDMI pillarbox path (`fit == 2`, `0x1e3088..0x1e309c`, two-phase chained write at `0x1e3090` so intermediate states never execute torn `strh.w` halfwords, zero overlap with `S16`'s `0x1e3048..0x1e304c`): scales 16:9 HDMI to 3:2 (`1620x1080` in `1920x1080`, `3240x2160` in `3840x2160`).
+  - `hdmi_desqueeze_ratio` (`0x1e33a8`): updates all four stock ratios for 3:2 HDMI active area (`1.3x = 20/39`, `1.5x = 4/9` via two-phase chained `0x1e33fc` keeping `tbb [pc, r0]` guarded and `r5` initialized, `1.65x = 40/99` with denominator `0x1e34f8` written before numerator `0x1e34f4` to prevent overshoot, `2.0x = 1/3`) at `0x1e33f8..0x1e3400`, `0x1e345c`, `0x1e3468`, `0x1e34f0..0x1e34f8`.
   - `2.0x` 4:3 centre crop disable at 4-byte aligned `0x663af0` (`69d116f0 -> 69e016f0`, `bne #0x663bc6 -> b #0x663bc6`), keeping standalone `hdmi32` uncropped without colliding with `S16` sites (`0x663b0c`, `0x663b3c`) or `S16` guards (`0x663adc..0x663aec`, `0x663afc..0x663b0c`).
 - **Added by `hdmi32_pro_fx30_v1` (`m46..m48`, `libJit_fx30_hdmi46.so..hdmi48.so`, 70 sites, 9 guards)**:
   - Dead-zero executable `.text` tail cave at `0xb797d0..0xb798dc` (strictly `< 0xb7a000` `.rodata`, pre-guard `0xb797c0`, disjoint from `ddxbase` `0xb79dc0..`): `pillarbox_rect_3x2`, `should_apply_3x2`, `is_open_gate_drive_mode` via `DRV_GLOBAL 0x013bd898` (`0x13bd364 + 0x534`) for FX30 open-gate drive modes `0x820`, `0x880`, `0x890`, `0x8c0`, `0x8d0` (including `0x28xx`).
