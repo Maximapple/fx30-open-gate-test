@@ -159,9 +159,16 @@ WRITE_STEPS = {
             "apply ogfilesih2560_fx30_v1 (XAVC S-I 4K -> 3840x2560 HEVC 4:2:2 10-bit All-I in av-cam.bin + libmpr.so; layered on L19; OFFLINE-EMULATED ONLY)"),
     "X20": ("libJit_fx30_X20.so", "96096f009f49c95c5cd00c80b3c78be33e30ad5383058a510a4022e032bf3ed9",
             "put back ogfilesih2560_fx30_v1 (restore stock XAVC S-I 4K descriptors, profiles, comb row 9 and track config)"),
+    # C36 / C37 / C38: Video NR native menu + Custom Key + 2560p playback classifier (nrmenu_fx30_v1, v2 async; OFFLINE-EMULATED ONLY)
+    "C36": ("libJit_fx30_C36.so", "d09f3e10aa39e0f7c618f6f35fc75c3aaddae22bac42c1ccab62f73163aed258",
+            "check (read-only) nrmenu_fx30_v1: Custom Key, leaf 806, rows 2395..2399, 2560p classifiers, pointers, event trees; zero writes"),
+    "C37": ("libJit_fx30_C37.so", "24631ae744f89da6e1ba41542adfa9297c1639567021f3c78b4ad220a1f5bd4d",
+            "apply nrmenu_fx30_v1 (RAM-only Video NR menu + Custom Key + 2560p playback classifier bypass, v2 async; OFFLINE-EMULATED ONLY)"),
+    "C38": ("libJit_fx30_C38.so", "26ceecece5a32e3cf9c061a846bb0cf717c4651035c530f825ca7a80d4916455",
+            "put back nrmenu_fx30_v1 (restore stock leaf 806, rows, Custom Key, playback classifiers, pointers, event trees)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800, "A": 2300, "T": 2400, "H": 2600, "X": 2700}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800, "A": 2300, "T": 2400, "C": 2500, "H": 2600, "X": 2700}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's
@@ -486,6 +493,7 @@ def run_helper(data):
     if WHICH in WRITE_STEPS:                        # the write libraries are emulated by helper_fx30/emu_fx30_write.py (and emu_fx30_flash.py); here only the session flow
         last = ("== level 15 verdict: READY: all guards and sites stock (canned)" if WHICH in ("E15", "A15", "T15")
                 else "== level 36 verdict: READY: every guard matches stock firmware and both sites hold the stock bytes (canned)" if WHICH == "H36"
+                else "== level 36 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH == "C36"
                 else "== level 18 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH in ("F18", "V18")
                 else "DONE: every site holds the target bytes (canned)")
         text = "readcheck 1 level %s\neuid 0\n== level %s\n%s\n== done, bytes written before this line: 0\n" % (WHICH[1:], WHICH[1:], last)

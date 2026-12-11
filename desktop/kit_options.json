@@ -54,6 +54,14 @@
    ],
    "default": false,
    "text": "With apply/putback (not --57/--no-meta): also enable 3840x2560 HEVC 4:2:2 10-bit All-I in XAVC S-I 4K (X19/X20). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "Video NR native menu + Custom Key + 2560p playback (offline-emulated)",
+   "args": [
+    "--nr-menu"
+   ],
+   "default": false,
+   "text": "With apply/putback: also enable RAM-only Video NR menu + Custom Key + 2560p playback classifier (C36/C37/C38, v2 async). OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
   }
  ],
  "extra": [
@@ -64,7 +72,8 @@
   "--awb",
   "--lens-af-bypass",
   "--pal25-hevc422",
-  "--si-hevc"
+  "--si-hevc",
+  "--nr-menu"
  ],
  "modes": [
   {
@@ -337,6 +346,27 @@
     "ogfilesih2560-putback"
    ],
    "text": "Put XAVC S-I 4K HEVC All-I step back to stock (X20)."
+  },
+  {
+   "name": "Video NR native menu check (read-only)",
+   "args": [
+    "nrmenu-check"
+   ],
+   "text": "READ-ONLY check (C36) for nrmenu_fx30_v1: inspects Custom Key, leaf 806, rows 2395..2399, playback classifiers, pointers, event trees. Zero writes."
+  },
+  {
+   "name": "Video NR native menu apply (offline-emulated)",
+   "args": [
+    "nrmenu"
+   ],
+   "text": "OPTIONAL (OFFLINE-EMULATED ONLY, NOT YET RUN ON PHYSICAL HARDWARE): RAM-only Video NR menu + Custom Key + 2560p playback classifier (C37, v2 async)."
+  },
+  {
+   "name": "Video NR native menu putback",
+   "args": [
+    "nrmenu-putback"
+   ],
+   "text": "Put RAM-only Video NR menu, Custom Key, and 2560p playback classifier back to stock (C38)."
   }
  ]
 }

@@ -129,7 +129,8 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "awb-check": ("A15",), "awb": ("A15", "A16"), "awb-putback": ("A17",),
          "lens-af-check": ("T15",), "lens-af-bypass": ("T15", "T16"), "lens-af-putback": ("T17",),
          "pal25-hevc422-check": ("H36",), "pal25-hevc422": ("H36", "H37"), "pal25-hevc422-putback": ("H38",),
-         "ogfilesih2560": ("X19",), "ogfilesih2560-putback": ("X20",)}
+         "ogfilesih2560": ("X19",), "ogfilesih2560-putback": ("X20",),
+         "nrmenu-check": ("C36",), "nrmenu": ("C36", "C37"), "nrmenu-putback": ("C38",)}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
@@ -138,8 +139,9 @@ AWB = ("awb", "awb-putback", "awb-check")
 LENSAF = ("lens-af-bypass", "lens-af-putback", "lens-af-check")
 PAL25_HEVC = ("pal25-hevc422", "pal25-hevc422-putback", "pal25-hevc422-check")
 SIHEVC = ("ogfilesih2560", "ogfilesih2560-putback")
-INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + AWB + LENSAF + PAL25_HEVC + SIHEVC  # steps that need only the identity lines of a saved check, not the open-gate sites stock
-READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check", "awb-check", "lens-af-check", "pal25-hevc422-check")
+NRMENU = ("nrmenu", "nrmenu-putback", "nrmenu-check")
+INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + AWB + LENSAF + PAL25_HEVC + SIHEVC + NRMENU  # steps that need only the identity lines of a saved check, not the open-gate sites stock
+READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check", "awb-check", "lens-af-check", "pal25-hevc422-check", "nrmenu-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
 # putback: a put back that wrote nothing because another variant or state is in memory is followed by the others' put back, in this order
@@ -297,7 +299,7 @@ def step_outcome():
 # ------------------------------------------------------------ one USB session (one_session.py, 2026-11-29)
 
 NOT_READY_TEXT = b"fx30read fx30read_v2 check for ILME-FX30 6.01; read-only\n== summary\nVERDICT NOT READY (simulated)\n== done\n"
-ALSO_OK = {(k, o) for k in ("F18", "V18", "E15", "A15", "T15", "H36") for o in ("READY", "APPLIED")}      # the read-only checks
+ALSO_OK = {(k, o) for k in ("F18", "V18", "E15", "A15", "T15", "H36", "C36") for o in ("READY", "APPLIED")}      # the read-only checks
 
 
 def check_ready(facts):
@@ -426,6 +428,7 @@ def main():
     ap.add_argument("--lens-af-bypass", action="store_true", help="with apply or putback: also apply/put back Erlla Method 05 lens AF bypass (T15/T16 or T17; OFFLINE-EMULATED ONLY)")
     ap.add_argument("--pal25-hevc422", action="store_true", help="with apply or putback: also apply/put back PAL 25p HEVC 4:2:2 10-bit via XAVC S 4K 140M (H36/H37 or H38; OFFLINE-EMULATED ONLY)")
     ap.add_argument("--si-hevc", action="store_true", help="with apply or putback (not --57/--no-meta): also apply/put back XAVC S-I 4K 3840x2560 HEVC All-I (X19/X20; OFFLINE-EMULATED ONLY)")
+    ap.add_argument("--nr-menu", action="store_true", help="with apply or putback: also apply/put back RAM-only Video NR menu + Custom Key + 2560p playback classifier (C36/C37 or C38; OFFLINE-EMULATED ONLY)")
     a = ap.parse_args()
     if a.movie_check and a.no_movie_session:
         raise SystemExit("--movie-check and --no-movie-session say opposite things. Nothing was sent.")
@@ -458,6 +461,8 @@ def main():
         raise SystemExit("--si-hevc goes with apply or putback (or run ogfilesih2560 / ogfilesih2560-putback standalone). Nothing was sent.")
     if a.si_hevc and (a.k57 or a.no_meta):
         raise SystemExit("--si-hevc requires the 3840x2560 state with L19 headers (not compatible with --57 or --no-meta). Nothing was sent.")
+    if a.nr_menu and a.what not in ("apply", "putback"):
+        raise SystemExit("--nr-menu goes with apply or putback (or run nrmenu / nrmenu-putback / nrmenu-check standalone). Nothing was sent.")
     with_screen = not a.no_screen
     if a.what in ("apply", "putback") and with_screen:
         steps = steps + STEPS["screen"] if a.what == "apply" else STEPS["screen-putback"] + steps
@@ -473,8 +478,10 @@ def main():
         steps = steps + STEPS["pal25-hevc422"] if a.what == "apply" else STEPS["pal25-hevc422-putback"] + steps
     if a.si_hevc:
         steps = steps + STEPS["ogfilesih2560"] if a.what == "apply" else STEPS["ogfilesih2560-putback"] + steps
+    if a.nr_menu:
+        steps = steps + STEPS["nrmenu"] if a.what == "apply" else STEPS["nrmenu-putback"] + steps
     switching = a.what in ("switch-to-b", "switch-to-a")
-    applying = a.what in ("apply", "screen", "playback", "ddxbase", "ibis-roll-lock", "awb", "lens-af-bypass", "pal25-hevc422", "ogfilesih2560") or switching
+    applying = a.what in ("apply", "screen", "playback", "ddxbase", "ibis-roll-lock", "awb", "lens-af-bypass", "pal25-hevc422", "ogfilesih2560", "nrmenu") or switching
     closing = a.what in ("apply", "screen") or switching   # the closing read-only session in Movie: after the open-gate, screen or switch steps
     extra = [x for k in steps if a.what == "putback" for x in OTHER_PUTBACK.get(k, ())]
     for k in list(steps) + extra:                    # every library must be the pinned one before anything starts
@@ -546,6 +553,9 @@ def main():
     elif a.what == "pal25-hevc422-check":
         say("This only READS the camera's memory: nothing is written.")
         say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what == "nrmenu-check":
+        say("This only READS the camera's memory: nothing is written.")
+        say("Before you go on: a charged battery and %s." % STILL)
     else:
         say("This WRITES into the running camera's memory (not its firmware, not its settings).")
     if a.what in ("flash", "flash-putback"):
@@ -597,6 +607,11 @@ def main():
         say("XAVC S-I 4K 3840x2560 HEVC All-I (ogfilesih2560_fx30_v1): OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.")
         say("  Enables 3840x2560 HEVC 4:2:2 10-bit All-I recording in XAVC S-I 4K (layered on top of L19 ogfile2560_hs_s_fx30_v2).")
         say("  A cold boot (battery out for 10 seconds) or ogfilesih2560-putback returns XAVC S-I 4K to stock.")
+        say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what in ("nrmenu", "nrmenu-putback"):
+        say("RAM-only Video NR menu + Custom Key + 2560p playback classifier (nrmenu_fx30_v1, v2 async): OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.")
+        say("  Exposes Video NR menu (5 modes: Stock NR, NR Off, NR+LIM Off, 3DNR Off, Spatial Off) in appFw.so RAM + 2560p playback classifiers.")
+        say("  A cold boot (battery out for 10 seconds) or nrmenu-putback returns everything to stock.")
         say("Before you go on: a charged battery and %s." % STILL)
     elif a.what in ("playback", "playback-putback"):
         say("The playback step is NEW and has NOT RUN ON ANY CAMERA. It changes four instructions of av-cam.bin (the kernel's AV code) and one")
