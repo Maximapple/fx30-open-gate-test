@@ -15,7 +15,26 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ct1_common as c
 import ct1_stage2_service as service
-import usb.core
+
+try:
+    import usb.core
+except ImportError:
+    _usb_mod = types.ModuleType("usb")
+    _usb_core = types.ModuleType("usb.core")
+    _usb_util = types.ModuleType("usb.util")
+
+    class _USBError(OSError):
+        pass
+
+    _usb_core.USBError = _USBError
+    _usb_util.claim_interface = lambda dev, intf: dev._ctx.managed_claim_interface(dev, intf)
+    _usb_util.release_interface = lambda dev, intf: dev._ctx.managed_release_interface(dev, intf)
+    _usb_mod.core = _usb_core
+    _usb_mod.util = _usb_util
+    sys.modules.setdefault("usb", _usb_mod)
+    sys.modules.setdefault("usb.core", _usb_core)
+    sys.modules.setdefault("usb.util", _usb_util)
+    import usb.core
 
 
 def entry(cls, children=(), **props):
@@ -117,6 +136,8 @@ def fake_run(tops, unmount_code=0):
             return subprocess.CompletedProcess(cmd, 0, stdout=plistlib.dumps(tops, fmt=plistlib.FMT_XML))
         if cmd[:2] == ["diskutil", "unmountDisk"]:
             return subprocess.CompletedProcess(cmd, unmount_code, stdout="done " + cmd[2], stderr="")
+        if cmd[:3] == ["diskutil", "list", "-plist"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout=plistlib.dumps({"AllDisks": [], "AllDisksAndPartitions": []}, fmt=plistlib.FMT_XML))
         raise AssertionError("unexpected command %r" % cmd)
     return run
 
@@ -250,20 +271,34 @@ class Takeover(unittest.TestCase):
 
 
 class SpotlightUnmountRetry(unittest.TestCase):
-    def _run_unmount(self, diskutil_codes, volumes_root):
+    def _run_unmount(self, diskutil_codes, list_plists, info_plists=None, disks=None):
         mdutil_targets = []
         unmount_calls = []
+        info_plists = info_plists or {}
+        if disks is None:
+            tops = [camera()]
+        else:
+            cards = [entry("IOMedia", [entry("IOMedia", **{"BSD Name": d + "s1", "Whole": False})],
+                           **{"BSD Name": d, "Whole": True}) for d in disks]
+            driver = entry("IOUSBMassStorageInterfaceNub", [entry("IOUSBMassStorageDriver", [entry("IOBlockStorageDriver", cards)])])
+            interface = entry("IOUSBHostInterface", [driver], idVendor=c.SONY_VID, idProduct=0x0DA5, bInterfaceClass=8)
+            tops = [entry("IOUSBHostDevice", [interface], idVendor=c.SONY_VID, idProduct=0x0DA5, locationID=0x01100000,
+                          **{"USB Product Name": "ILCE-7M4"})]
 
         def run(cmd, **kwargs):
             if cmd[0] == "ioreg":
-                return subprocess.CompletedProcess(
-                    cmd, 0, stdout=plistlib.dumps([camera()], fmt=plistlib.FMT_XML)
-                )
+                return subprocess.CompletedProcess(cmd, 0, stdout=plistlib.dumps(tops, fmt=plistlib.FMT_XML))
             if cmd[:2] == ["diskutil", "unmountDisk"]:
                 unmount_calls.append(cmd[2])
                 code = diskutil_codes[len(unmount_calls) - 1]
                 out = "done " + cmd[2] if code == 0 else "Unmount failed for " + cmd[2]
                 return subprocess.CompletedProcess(cmd, code, stdout=out, stderr="")
+            if cmd[:3] == ["diskutil", "list", "-plist"]:
+                pl = list_plists.get(cmd[3], {"AllDisks": [], "AllDisksAndPartitions": []})
+                return subprocess.CompletedProcess(cmd, 0, stdout=plistlib.dumps(pl, fmt=plistlib.FMT_XML))
+            if cmd[:3] == ["diskutil", "info", "-plist"]:
+                pl = info_plists.get(cmd[3], {})
+                return subprocess.CompletedProcess(cmd, 0, stdout=plistlib.dumps(pl, fmt=plistlib.FMT_XML))
             if cmd[:3] == ["mdutil", "-i", "off"]:
                 mdutil_targets.append(cmd[3])
                 return subprocess.CompletedProcess(cmd, 0, stdout="Indexing disabled.", stderr="")
@@ -272,33 +307,103 @@ class SpotlightUnmountRetry(unittest.TestCase):
         session = FakeSession()
         with mock.patch.object(c.subprocess, "run", run), \
                 mock.patch.object(c.time, "sleep") as sleep_mock:
-            c.unmount_sony_disks(session, volumes_root=volumes_root)
+            c.unmount_sony_disks(session)
         return session, mdutil_targets, unmount_calls, sleep_mock
 
-    def test_retries_with_mdutil_off_and_succeeds(self):
+    def test_retries_with_mdutil_off_only_for_failing_disk_and_logs_undo(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            card = root / "CAM_CARD"
-            (card / "PRIVATE" / "M4ROOT").mkdir(parents=True)
-            (root / "OTHER_VOL" / "DCIM").mkdir(parents=True)
-            session, mdutil_targets, unmount_calls, sleep_mock = self._run_unmount([1, 0], root)
+            cam_card = root / "CAM_CARD"
+            other_reader_card = root / "READER_SONY_CARD"
+            (cam_card / "PRIVATE" / "M4ROOT").mkdir(parents=True)
+            (other_reader_card / "PRIVATE" / "M4ROOT").mkdir(parents=True)
+            list_plists = {
+                "/dev/disk4": {
+                    "AllDisks": ["disk4", "disk4s1"],
+                    "AllDisksAndPartitions": [{
+                        "DeviceIdentifier": "disk4",
+                        "Partitions": [{"DeviceIdentifier": "disk4s1", "MountPoint": str(cam_card)}],
+                    }],
+                },
+                "/dev/disk9": {
+                    "AllDisks": ["disk9", "disk9s1"],
+                    "AllDisksAndPartitions": [{
+                        "DeviceIdentifier": "disk9",
+                        "Partitions": [{"DeviceIdentifier": "disk9s1", "MountPoint": str(other_reader_card)}],
+                    }],
+                },
+            }
+            session, mdutil_targets, unmount_calls, sleep_mock = self._run_unmount([1, 0], list_plists)
 
+        undo_cmd = "sudo mdutil -i on %s" % cam_card
         self.assertEqual(unmount_calls, ["/dev/disk4", "/dev/disk4"])
-        self.assertEqual(mdutil_targets, [str(card)])
+        self.assertEqual(mdutil_targets, [str(cam_card)])
+        self.assertNotIn(str(other_reader_card), mdutil_targets)
         sleep_mock.assert_called_once_with(2)
-        self.assertEqual(session.said, ["Unmounted the camera's memory card (disk4)"])
+        self.assertIn("Unmounted the camera's memory card (disk4)", session.said)
+        self.assertTrue(any(".Spotlight-V100" in line and undo_cmd in line for line in session.said))
         self.assertTrue(any(kind == "unmount" and fields.get("retry") == "mdutil -i off"
+                            and fields.get("mount_points") == [str(cam_card)]
+                            and undo_cmd in fields.get("undo", [])
                             for kind, fields in session.logged))
         self.assertTrue(any(kind == "unmount" and fields.get("code") == 0
                             for kind, fields in session.logged))
 
-    def test_double_failure_still_raises_stoptest(self):
+    def test_ignores_second_sony_card_and_uses_diskutil_info_fallback(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            card = root / "CAM_CARD"
-            (card / "PRIVATE" / "M4ROOT").mkdir(parents=True)
+            cam_card = root / "CAM_SLOT1"
+            healthy_card = root / "CAM_SLOT2"
+            external_sony = root / "EXT_READER"
+            for vol in (cam_card, healthy_card, external_sony):
+                (vol / "PRIVATE" / "M4ROOT").mkdir(parents=True)
+            list_plists = {
+                "/dev/disk4": {
+                    "AllDisks": ["disk4", "disk4s1", "disk9s1"],
+                    "AllDisksAndPartitions": [{
+                        "DeviceIdentifier": "disk4",
+                        "Partitions": [{"DeviceIdentifier": "disk4s1"}],
+                    }],
+                },
+                "/dev/disk5": {
+                    "AllDisks": ["disk5", "disk5s1"],
+                    "AllDisksAndPartitions": [{
+                        "DeviceIdentifier": "disk5",
+                        "Partitions": [{"DeviceIdentifier": "disk5s1", "MountPoint": str(healthy_card)}],
+                    }],
+                },
+            }
+            info_plists = {
+                "/dev/disk4": {"DeviceIdentifier": "disk4", "MountPoint": ""},
+                "/dev/disk4s1": {"DeviceIdentifier": "disk4s1", "ParentWholeDisk": "disk4", "MountPoint": str(cam_card)},
+                "/dev/disk9s1": {"DeviceIdentifier": "disk9s1", "ParentWholeDisk": "disk9", "MountPoint": str(external_sony)},
+            }
+            session, mdutil_targets, unmount_calls, _ = self._run_unmount(
+                [1, 0, 0], list_plists, info_plists=info_plists, disks=["disk4", "disk5"]
+            )
+
+        self.assertEqual(unmount_calls, ["/dev/disk4", "/dev/disk4", "/dev/disk5"])
+        self.assertEqual(mdutil_targets, [str(cam_card)])
+        self.assertNotIn(str(healthy_card), mdutil_targets)
+        self.assertNotIn(str(external_sony), mdutil_targets)
+        self.assertTrue(any(kind == "unmount" and ("sudo mdutil -i on %s" % cam_card) in fields.get("undo", [])
+                            for kind, fields in session.logged))
+
+    def test_double_failure_still_raises_stoptest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cam_card = Path(tmp) / "CAM_CARD"
+            (cam_card / "PRIVATE" / "M4ROOT").mkdir(parents=True)
+            list_plists = {
+                "/dev/disk4": {
+                    "AllDisks": ["disk4", "disk4s1"],
+                    "AllDisksAndPartitions": [{
+                        "DeviceIdentifier": "disk4",
+                        "Partitions": [{"DeviceIdentifier": "disk4s1", "MountPoint": str(cam_card)}],
+                    }],
+                },
+            }
             with self.assertRaisesRegex(c.StopTest, "could not unmount"):
-                self._run_unmount([1, 1], root)
+                self._run_unmount([1, 1], list_plists)
 
 
 class FirstMscContact(unittest.TestCase):
