@@ -1,6 +1,8 @@
 # FX30 6.01 Clean 3:2 HDMI & Cinema OSD (`hdmi32_fx30_v1` + `hdmi32_pro_fx30_v1`)
 
-> **Status: OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.**
+> **Status: OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE** (for `hdmi32_fx30_v1` `m43..m45` and `hdmi32_pro_fx30_v1` `m46..m48`).
+>
+> **Related hardware confirmation (`fx30#49`):** The sibling 6-site `hdmi32_fx30_601` design in [`contrib/fx30_hdmi_3x2/`](../../fx30_hdmi_3x2/README.md) (PR #38) was verified on a physical NTSC ILME-FX30 `6.01` stacked on `5.7K` (`K5`, `K16`, `K19`, `S16`) + `ddxbase_fx30_v1` (`E15`, `D16`, `E16`): clean 3:2 HDMI output and **57m 42s continuous XAVC HS 4K 23.98p HEVC, 125.06 GiB (83,004 frames), 0 drops, 0 dead/hot pixels** ([`ArcaneLantern/fx30-open-gate-test#49`](https://github.com/ArcaneLantern/fx30-open-gate-test/issues/49)). `hdmi32_fx30_v1` + `hdmi32_pro_fx30_v1` below extends that clean 3:2 HDMI approach with kit-integrated CLI flags (`--hdmi32` / `--hdmi32-pro`), 4-ratio HDMI anamorphic de-squeeze, and drive-mode-gated Cinema OSD (`panel_aspect == 2`) without touching `S16`'s `0x1e2ce8` guard.
 
 100% volatile coprocessor RAM patches (`cpapp-b.bin` RAM only; zero flash/NVRAM/Backup writes, zero overlap with `lcd32dsq_fx30_v1` `S16`/`S17` or `ddxbase_fx30_v1`). A 10-second battery pull returns the camera to stock.
 
