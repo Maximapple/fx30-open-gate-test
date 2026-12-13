@@ -125,13 +125,44 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "flash": ("F19",), "flash-putback": ("F20",), "flash-check": ("F18",),
          "cardspeed": ("V19",), "cardspeed-putback": ("V20",), "cardspeed-check": ("V18",),
          "ddxbase-check": ("E15",), "ddxbase": ("E15", "D16", "E16"), "ddxbase-putback": ("E17", "D17"),
-         "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",)}
+         "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",),
+         # Erlla Method 13 popup suppression (contrib/fx30/suppress_popups): 100% volatile RAM-only appFw.so patches (zero flash/NAND/Backup writes).
+         # OFFLINE-EMULATED ONLY — not yet tested on physical hardware.
+         "suppress-popups-check": ("HS36", "NP36"),
+         "suppress-popups": ("HS37", "NP37"),
+         "suppress-popups-putback": ("NP38", "HS38"),
+         "suppress-hs10bit-check": ("HS36",),
+         "suppress-hs10bit": ("HS37",),
+         "suppress-hs10bit-putback": ("HS38",),
+         "suppress-ntsc-pal-check": ("NP36",),
+         "suppress-ntsc-pal": ("NP37",),
+         "suppress-ntsc-pal-putback": ("NP38",)}
+POPUP_FLAG_MAP = {
+    "--suppress-popups-check": "suppress-popups-check",
+    "--suppress-popups-only": "suppress-popups",
+    "--suppress-popups-putback": "suppress-popups-putback",
+    "--suppress-hs10bit-check": "suppress-hs10bit-check",
+    "--suppress-hs10bit-only": "suppress-hs10bit",
+    "--suppress-hs10bit-putback": "suppress-hs10bit-putback",
+    "--suppress-ntsc-pal-check": "suppress-ntsc-pal-check",
+    "--suppress-ntsc-pal-only": "suppress-ntsc-pal",
+    "--suppress-ntsc-pal-putback": "suppress-ntsc-pal-putback",
+}
+POPUP_FORMS = tuple(POPUP_FLAG_MAP.values())
+POPUP_CHECK_FORMS = ("suppress-popups-check", "suppress-hs10bit-check", "suppress-ntsc-pal-check")
+POPUP_PUTBACK_FORMS = ("suppress-popups-putback", "suppress-hs10bit-putback", "suppress-ntsc-pal-putback")
+POPUP_NOTES = [
+    "Suppress Popups (Erlla Method 13): 100% volatile RAM-only appFw.so patches (zero flash, NAND, Backup.bin, or sdboot-loader writes).",
+    "hs10bit (hs10bit_fx30_v1, 55 sites, 0x3bd -> 0x407): takes effect immediately in RAM.",
+    "ntsc-pal (ntscpal_fx30_v1, 2 sites, 0x300/0x308): applies to warm standby/resume cycles only (not cold boot).",
+    "OFFLINE-EMULATED ONLY — not yet tested on physical hardware.",
+]
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
 IBISROLL = ("ibis-roll-lock", "ibis-roll-lock-putback")
 INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL        # steps that need only the identity lines of a saved check, not the open-gate sites stock
-READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check")
+READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check") + POPUP_CHECK_FORMS
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
 # putback: a put back that wrote nothing because another variant or state is in memory is followed by the others' put back, in this order
@@ -289,7 +320,8 @@ def step_outcome():
 # ------------------------------------------------------------ one USB session (one_session.py, 2026-11-29)
 
 NOT_READY_TEXT = b"fx30read fx30read_v2 check for ILME-FX30 6.01; read-only\n== summary\nVERDICT NOT READY (simulated)\n== done\n"
-ALSO_OK = {(k, o) for k in ("F18", "V18", "E15") for o in ("READY", "APPLIED")}      # the flash, card-speed, and ddxbase read-only checks
+ALSO_OK = ({(k, o) for k in ("F18", "V18", "E15") for o in ("READY", "APPLIED")}      # the flash, card-speed, and ddxbase read-only checks
+           | {(k, o) for k in ("HS36", "NP36") for o in ("READY", "APPLIED", "PARTLY APPLIED")})
 
 
 def check_ready(facts):
@@ -400,6 +432,13 @@ def one_session_apply(what, plan, shown, applying, identity=False):
 
 
 def main():
+    raw_argv = list(sys.argv[1:])
+    found_pop = [f for f in POPUP_FLAG_MAP if f in raw_argv]
+    if len(found_pop) > 1:
+        raise SystemExit("Choose only one --suppress-*-check / -only / -putback flag. Nothing was sent.")
+    if found_pop:
+        f = found_pop[0]
+        raw_argv = [POPUP_FLAG_MAP[f] if x == f else x for x in raw_argv]
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", choices=sorted(STEPS))
     ap.add_argument("--dry-run", action="store_true", help="show the steps and what each would send; nothing is sent")
@@ -414,10 +453,27 @@ def main():
     ap.add_argument("--57", dest="k57", action="store_true", help="with apply or putback: the 5.7K state (K5, K16, K19 / M19: a real 5760x3840 file, 300 Mbps, no B pictures). NOT RUN ON ANY FX30")
     ap.add_argument("--ddxbase", action="store_true", help="with apply or putback: also apply/put back ddxbase_fx30_v1 open-gate dead/hot-pixel fix (E15/D16/E16 or E17/D17; OFFLINE-EMULATED ONLY, NOT YET RUN ON A PHYSICAL FX30)")
     ap.add_argument("--ibis-roll-lock", action="store_true", help="with apply/putback/screen/screen-putback: also lock IBIS Roll axis (4-axis Pitch/Yaw/X/Y only, I16/I17; OFFLINE-EMULATED ONLY, NOT YET RUN ON PHYSICAL HARDWARE)")
-    a = ap.parse_args()
+    ap.add_argument("--suppress-popups", action="store_true", help="append Erlla Method 13 popup suppression (hs10bit_fx30_v1 + ntscpal_fx30_v1, or filtered by --popup-mode; "
+                                                                  "hs10bit immediate in RAM, ntsc-pal warm standby/resume only; OFFLINE-EMULATED ONLY)")
+    ap.add_argument("--suppress-hs10bit", action="store_true", help="append XAVC HS 4:2:2 10bit caution 0x3bd -> 0x407 suppression (hs10bit_fx30_v1, HS37; immediate in RAM; OFFLINE-EMULATED ONLY)")
+    ap.add_argument("--suppress-ntsc-pal", action="store_true", help="append NTSC/PAL caution 0x300/0x308 suppression (ntscpal_fx30_v1, NP37; warm standby/resume cycles only, not cold boot; OFFLINE-EMULATED ONLY)")
+    ap.add_argument("--popup-mode", choices=("both", "hs10bit", "ntsc-pal"), default="both",
+                    help="popup group for --suppress-popups / standalone suppress-popups* (default: both); hs10bit is immediate in RAM, ntsc-pal applies to warm standby/resume cycles only")
+    a = ap.parse_args(raw_argv)
     if a.movie_check and a.no_movie_session:
         raise SystemExit("--movie-check and --no-movie-session say opposite things. Nothing was sent.")
     steps = STEPS[a.what]
+    if a.what in ("suppress-popups-check", "suppress-popups", "suppress-popups-putback") and a.popup_mode != "both":
+        suffix = {"suppress-popups-check": "-check", "suppress-popups": "", "suppress-popups-putback": "-putback"}[a.what]
+        steps = STEPS[f"suppress-{a.popup_mode}{suffix}"]
+    if a.suppress_popups or a.suppress_hs10bit or a.suppress_ntsc_pal:
+        if a.what in POPUP_FORMS:
+            raise SystemExit("%s already selects popup suppression steps. Nothing was sent." % a.what)
+        want_hs = a.suppress_hs10bit or (a.suppress_popups and a.popup_mode in ("both", "hs10bit"))
+        want_np = a.suppress_ntsc_pal or (a.suppress_popups and a.popup_mode in ("both", "ntsc-pal"))
+        pop_apply = tuple((["HS37"] if want_hs else []) + (["NP37"] if want_np else []))
+        pop_putback = tuple((["NP38"] if want_np else []) + (["HS38"] if want_hs else []))
+        steps = (pop_putback + steps) if a.what in ("putback", "screen-putback") else (steps + pop_apply)
     if a.k57 and (a.what not in ("apply", "putback") or a.variant_b):
         raise SystemExit("--57 goes with apply or putback, and not with --variant-b. Nothing was sent.")
     if a.variant_b and a.what not in ("apply", "putback"):
@@ -454,6 +510,8 @@ def main():
             raise SystemExit("%s is missing or is not the pinned build. Nothing was sent." % name)
     movie = closing and a.movie_check
     one = not a.replug and a.what != "putback"       # putback: which put back runs next depends on the camera's answer (OTHER_PUTBACK)
+    if a.what in POPUP_PUTBACK_FORMS and a.replug:
+        one = False
     identity = a.what in INDEPENDENT
     plan = one_session_plan(steps, applying or identity)
     say("FX30 6.01, %s: %d steps, %s" % (a.what, len(steps), "one USB session per step, with a replug in between" if not one else
@@ -506,6 +564,10 @@ def main():
         say("Before you go on: a charged battery and %s." % STILL)
     elif a.what == "ddxbase-check":
         say("This only READS the camera's memory: nothing is written.")
+    elif a.what in POPUP_CHECK_FORMS:
+        say("This only READS appFw.so in camera memory: nothing is written.")
+        for line in POPUP_NOTES:
+            say("  " + line)
         say("Before you go on: a charged battery and %s." % STILL)
     else:
         say("This WRITES into the running camera's memory (not its firmware, not its settings).")
@@ -557,6 +619,9 @@ def main():
             say("  applied 4K open gate.")
         else:
             say("The 4K open gate of this kit records on FX30s (NTSC and PAL, XAVC S 4K at 24p / 25p). Known limits are listed in README.md.")
+    elif a.what in POPUP_FORMS:
+        for line in POPUP_NOTES:
+            say("  " + line)
     else:
         say("It has to follow an apply of this kit.")
     if a.what not in READ_ONLY:

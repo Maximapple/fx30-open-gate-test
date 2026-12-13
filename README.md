@@ -387,6 +387,17 @@ Every stop prints a reason and "Nothing was sent" or what was sent. Please send 
 - *the stored records hold neither timing variant*: the camera's mode records are not what the 6.01 software computes. Nothing was written; send the folder.
 - *a libJit.so is already on the service partition*: a session broke half-way. A file of this kit (v1 or v2) is now removed automatically at the next run. For a file of another kit, the message prints its SHA-256: run the read-only check with `--remove-library` and that value.
 
+### Suppress Common Modal Popups (`--suppress-popups`, `--suppress-hs10bit`, `--suppress-ntsc-pal`)
+
+**OFFLINE-EMULATED ONLY — not yet tested on physical hardware.**
+
+100% volatile RAM-only `appFw.so` patches implementing Erlla Method 13 (`contrib/fx30/suppress_popups`, zero flash/NAND/`Backup.bin`/`sdboot-loader` writes):
+
+- `hs10bit_fx30_v1` (55 sites, `HS36`/`HS37`/`HS38`, `0x3bd` → `0x407`): suppresses the XAVC HS 4:2:2 10bit playback environment popup across Rec Setting, File Format, 8 caution getters, and 45 option-row constructors. **`hs10bit` takes effect immediately in RAM.**
+- `ntscpal_fx30_v1` (2 sites, `NP36`/`NP37`/`NP38`, `0x300`/`0x308` in `rep_boot_controller::init`): skips the "Running on NTSC." / "Running on PAL." boot modal checks. **`ntsc-pal` applies to warm standby/resume cycles only (not cold boot).**
+
+Launchers: `macos/suppress_popups_{check,apply,putback}.command` and `windows/suppress_popups_{check,apply,putback}.cmd` (or `--suppress-popups` / `--suppress-hs10bit` / `--suppress-ntsc-pal` with `fx30_apply.py`, and `--popup-mode {both,hs10bit,ntsc-pal}`).
+
 ## What is in here
 
 - `windows/`: the launchers, `setup.cmd`, and `tools/`:

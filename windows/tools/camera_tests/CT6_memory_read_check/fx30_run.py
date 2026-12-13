@@ -133,9 +133,35 @@ WRITE_STEPS = {
             "apply ibisroll_fx30_v1 (4-Axis Anamorphic IBIS Roll Lock: 5 words in cpapp-b.bin RAM; OFFLINE-EMULATED ONLY)"),
     "I17": ("libJit_fx30_I17.so", "c629d255687b603ac1c3b42d8543dd0e60651d88a78731f948b7e14817a85875",
             "put back ibisroll_fx30_v1 (restore stock 5-axis IBIS)"),
+    # Erlla Method 13 popup suppression (contrib/fx30/suppress_popups; 100% volatile RAM-only appFw.so patches; OFFLINE-EMULATED ONLY):
+    "HS36": ("libJit_fx30_HS36.so", "fe41ff6f160084469b40a09788bc4be56dadc69bdf15e6541c894b004aceda32",
+             "check (read-only) hs10bit_fx30_v1: 15 guards and 55 sites (caution 0x3bd -> 0x407) in appFw.so"),
+    "HS37": ("libJit_fx30_HS37.so", "60418a12704c0efa084751ffd31ff0c9a624c13ee2e4a3782e8611d2179dc692",
+             "apply hs10bit_fx30_v1 (suppress XAVC HS 4:2:2 10bit caution 0x3bd -> 0x407 in appFw.so; immediate in RAM; OFFLINE-EMULATED ONLY)"),
+    "HS38": ("libJit_fx30_HS38.so", "5229d899a2204dd8f72a0aa639abbead4a172e40e12396fe5a94160e31fa8721",
+             "put back hs10bit_fx30_v1 (restore 55 sites to stock 0x3bd / branches in appFw.so)"),
+    "NP36": ("libJit_fx30_NP36.so", "e8b22c00e4bda3b65655441a4c863baa7c4d3090f6b84eb885c33e5342933188",
+             "check (read-only) ntscpal_fx30_v1: 5 guards and 2 sites (0x2324d64, 0x2325234) in appFw.so"),
+    "NP37": ("libJit_fx30_NP37.so", "8ae449fd1098340326564c71c8076aa6d5fed1cdbf32a04d208e0ff65737e314",
+             "apply ntscpal_fx30_v1 (skip NTSC/PAL cautions 0x300/0x308 in appFw.so; warm standby/resume cycles only; OFFLINE-EMULATED ONLY)"),
+    "NP38": ("libJit_fx30_NP38.so", "1303e9de16d562d896a2fe6c0871da4ff5152519b953257537a10a1955cc3153",
+             "put back ntscpal_fx30_v1 (restore 2 cbz w21 branches in appFw.so)"),
 }
+PREFIX_BASES = {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800, "HS": 3600, "NP": 3700}
+
+
+def step_prefix(key):
+    m = re.fullmatch(r"([A-Z]+)\d+", key)
+    return m.group(1) if m and m.group(1) in PREFIX_BASES else key[0]
+
+
+def step_level(key):
+    m = re.fullmatch(r"[A-Z]+(\d+)", key)
+    return m.group(1) if m else key[1:]
+
+
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: PREFIX_BASES[step_prefix(k)] + int(step_level(k)) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's
@@ -173,16 +199,16 @@ def write_result(data):
     text = data.decode("utf8", "replace")
     lines = text.split("\n")
     pick = lambda start: next((ln for ln in lines if ln.startswith(start)), None)
-    verdict = next((ln for ln in lines if ln.startswith("== level ") and " verdict: " in ln), None)  # F18 / V18 / E15 read-only checks
+    verdict = next((ln for ln in lines if ln.startswith("== level ") and " verdict: " in ln), None)  # F18 / V18 / E15 / HS36 / NP36 checks
     outcome = (verdict.split(" verdict: ", 1)[1].split(":")[0] if verdict else
                "UNDO INCOMPLETE" if pick("!! UNDO INCOMPLETE") or pick("UNDO INCOMPLETE") else "DONE" if pick("DONE: ") else "NOTHING TO DO" if pick("NOTHING TO DO") else
                "NOT DONE (everything put back)" if pick("NOT DONE: ") else "NOTHING WRITTEN" if any("nothing is written" in ln for ln in lines) else "UNKNOWN")
     problems, notes = split_problems(lines)
     variant = pick("the stored records are the ")
-    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "header_ok": lines[0].startswith("readcheck 1 level %s" % WHICH[1:]),
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "header_ok": lines[0].startswith("readcheck 1 level %s" % step_level(WHICH)),
             "euid": "see the result", "sections": [ln for ln in lines if ln.startswith("== ")], "problems": len(problems),
             "complete": any(ln.startswith("== done") for ln in lines[-3:]),
-            "s3": {"step": WHICH, "what": WRITE_STEPS[WHICH][2], "outcome": outcome, "ok": outcome in ("DONE", "NOTHING TO DO", "READY", "APPLIED"),
+            "s3": {"step": WHICH, "what": WRITE_STEPS[WHICH][2], "outcome": outcome, "ok": outcome in ("DONE", "NOTHING TO DO", "READY", "APPLIED", "PARTLY APPLIED"),
                    "outcome_line": verdict or pick("DONE: ") or pick("NOTHING TO DO") or pick("NOT DONE: ") or pick("!! UNDO INCOMPLETE") or pick("UNDO INCOMPLETE"),
                    "flash_lines": [ln for ln in lines if ln.startswith(("InfraHotshoe instance", "table ", "  shoe entry", "instance bytes"))] if WHICH[0] == "F" else
                                   [ln for ln in lines if ln.startswith(("libmpr.so", "  site "))] if WHICH[0] == "V" else [],
@@ -460,8 +486,10 @@ def run_helper(data):
     if WHICH in WRITE_STEPS:                        # the write libraries are emulated by helper_fx30/emu_fx30_write.py (and emu_fx30_flash.py); here only the session flow
         last = ("== level 15 verdict: READY: all guards and sites stock (canned)" if WHICH == "E15"
                 else "== level 18 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH in ("F18", "V18")
+                else "== level 36 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH in ("HS36", "NP36")
                 else "DONE: every site holds the target bytes (canned)")
-        text = "readcheck 1 level %s\neuid 0\n== level %s\n%s\n== done, bytes written before this line: 0\n" % (WHICH[1:], WHICH[1:], last)
+        lvl = step_level(WHICH)
+        text = "readcheck 1 level %s\neuid 0\n== level %s\n%s\n== done, bytes written before this line: 0\n" % (lvl, lvl, last)
         return text.encode(), "canned"
     try:
         import emu_fx30
