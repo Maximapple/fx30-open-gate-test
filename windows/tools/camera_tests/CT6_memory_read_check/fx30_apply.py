@@ -125,12 +125,14 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "flash": ("F19",), "flash-putback": ("F20",), "flash-check": ("F18",),
          "cardspeed": ("V19",), "cardspeed-putback": ("V20",), "cardspeed-check": ("V18",),
          "ddxbase-check": ("E15",), "ddxbase": ("E15", "D16", "E16"), "ddxbase-putback": ("E17", "D17"),
-         "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",)}
+         "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",),
+         "fhd60-oversample": ("O41",), "fhd60-oversample-putback": ("O42",)}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
 IBISROLL = ("ibis-roll-lock", "ibis-roll-lock-putback")
-INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL        # steps that need only the identity lines of a saved check, not the open-gate sites stock
+FHD60OS = ("fhd60-oversample", "fhd60-oversample-putback")
+INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + FHD60OS        # steps that need only the identity lines of a saved check, not the open-gate sites stock
 READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
@@ -414,6 +416,7 @@ def main():
     ap.add_argument("--57", dest="k57", action="store_true", help="with apply or putback: the 5.7K state (K5, K16, K19 / M19: a real 5760x3840 file, 300 Mbps, no B pictures). NOT RUN ON ANY FX30")
     ap.add_argument("--ddxbase", action="store_true", help="with apply or putback: also apply/put back ddxbase_fx30_v1 open-gate dead/hot-pixel fix (E15/D16/E16 or E17/D17; OFFLINE-EMULATED ONLY, NOT YET RUN ON A PHYSICAL FX30)")
     ap.add_argument("--ibis-roll-lock", action="store_true", help="with apply/putback/screen/screen-putback: also lock IBIS Roll axis (4-axis Pitch/Yaw/X/Y only, I16/I17; OFFLINE-EMULATED ONLY, NOT YET RUN ON PHYSICAL HARDWARE)")
+    ap.add_argument("--fhd60-oversample", action="store_true", help="with screen/screen-putback/ibis-roll-lock/ibis-roll-lock-putback/flash/cardspeed (or fhd60-oversample): also apply/put back 1080p 59.94p/50p 6K oversampling (O41/O42; incompatible with Open Gate L5/B5/K5)")
     a = ap.parse_args()
     if a.movie_check and a.no_movie_session:
         raise SystemExit("--movie-check and --no-movie-session say opposite things. Nothing was sent.")
@@ -436,6 +439,11 @@ def main():
         raise SystemExit("--ddxbase goes with apply or putback (or run ddxbase / ddxbase-putback / ddxbase-check standalone). Nothing was sent.")
     if a.ibis_roll_lock and a.what not in ("apply", "putback", "screen", "screen-putback"):
         raise SystemExit("--ibis-roll-lock goes with apply, putback, screen, or screen-putback (or run ibis-roll-lock / ibis-roll-lock-putback standalone). Nothing was sent.")
+    if a.fhd60_oversample:
+        if a.what in ("apply", "putback", "switch-to-b", "switch-to-a"):
+            raise SystemExit("--fhd60-oversample is incompatible with Open Gate sensor steps (L5/B5/K5 widen 0x0820 to 3968 rows > 16.68 ms 59.94p budget). Cold-boot and run fhd60-oversample standalone. Nothing was sent.")
+        if a.what not in ("fhd60-oversample", "fhd60-oversample-putback", "screen", "screen-putback", "ibis-roll-lock", "ibis-roll-lock-putback", "flash", "flash-putback", "cardspeed", "cardspeed-putback"):
+            raise SystemExit("--fhd60-oversample goes with fhd60-oversample, fhd60-oversample-putback, screen, screen-putback, ibis-roll-lock, ibis-roll-lock-putback, flash, or cardspeed. Nothing was sent.")
     with_screen = not a.no_screen
     if a.what in ("apply", "putback") and with_screen:
         steps = steps + STEPS["screen"] if a.what == "apply" else STEPS["screen-putback"] + steps
@@ -443,8 +451,13 @@ def main():
         steps = steps + STEPS["ddxbase"] if a.what == "apply" else STEPS["ddxbase-putback"] + steps
     if a.ibis_roll_lock:
         steps = steps + STEPS["ibis-roll-lock"] if a.what in ("apply", "screen") else STEPS["ibis-roll-lock-putback"] + steps
+    if a.fhd60_oversample and a.what not in FHD60OS:
+        if a.what.endswith("-putback"):
+            steps = STEPS["fhd60-oversample-putback"] + steps
+        else:
+            steps = steps + STEPS["fhd60-oversample"]
     switching = a.what in ("switch-to-b", "switch-to-a")
-    applying = a.what in ("apply", "screen", "playback", "ddxbase", "ibis-roll-lock") or switching
+    applying = a.what in ("apply", "screen", "playback", "ddxbase", "ibis-roll-lock", "fhd60-oversample") or switching
     closing = a.what in ("apply", "screen") or switching   # the closing read-only session in Movie: after the open-gate, screen or switch steps
     extra = [x for k in steps if a.what == "putback" for x in OTHER_PUTBACK.get(k, ())]
     for k in list(steps) + extra:                    # every library must be the pinned one before anything starts
@@ -538,6 +551,13 @@ def main():
         say("4-Axis Anamorphic IBIS Roll Lock (ibisroll_fx30_v1): OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.")
         say("  Locks IBIS Roll axis compensation (5 words in cpapp-b.bin RAM) while keeping 4-axis Pitch/Yaw/X/Y stabilization active.")
         say("  A cold boot (battery out for 10 seconds) or ibis-roll-lock-putback returns the camera to stock.")
+        say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what in ("fhd60-oversample", "fhd60-oversample-putback"):
+        say("6K-oversampled 1080p 59.94p/50p (fhd60_oversample_fx30_v1, O41/O42): OFFLINE-EMULATED ONLY — not yet tested on physical hardware")
+        say("  (Stage 1 standalone proof recorded on FX30 6.01 in fx30#33).")
+        say("  Redirects 1080p 59.94p/50p in LiveGetMode/RecGetMode from 0x0B20 (1984x1116 3x3 skip) to 0x0820 (5952x3348 6K 1:1 readout).")
+        say("  Requires the stock 3348-row sensor window; O41 enforces read-only stock sensor-window guards before any CP write.")
+        say("  A cold boot (battery out for 10 seconds) or fhd60-oversample-putback (O42) returns the camera to stock.")
         say("Before you go on: a charged battery and %s." % STILL)
     elif a.what in ("playback", "playback-putback"):
         say("The playback step is NEW and has NOT RUN ON ANY CAMERA. It changes four instructions of av-cam.bin (the kernel's AV code) and one")
@@ -670,6 +690,11 @@ def main():
         say("  Roll IBIS is locked to 0 while Pitch/Yaw/X/Y remain active. To return to stock: ibis-roll-lock-putback (I17), or battery out for 10 seconds.")
     elif a.what == "ibis-roll-lock-putback":
         say("ibisroll_fx30_v1 is put back to stock (5-axis IBIS restored).")
+    elif a.what == "fhd60-oversample":
+        say("fhd60_oversample_fx30_v1 (O41) is applied in coprocessor RAM (OFFLINE-EMULATED ONLY — not yet tested on physical hardware; Stage 1 in fx30#33).")
+        say("  1080p 59.94p (NTSC) / 50p (PAL) now uses the 5952x3348 6K 1:1 readout (0x0820). To return to stock: fhd60-oversample-putback (O42), or cold boot.")
+    elif a.what == "fhd60-oversample-putback":
+        say("fhd60_oversample_fx30_v1 (O42) is put back to stock (1080p 59.94p/50p uses 0x0B20 again).")
     if "K5" in steps:
         say("THE 5.7K STATE IS APPLIED (not yet run on any FX30; please report exactly what happens).")
         say("  Expected: XAVC S 4K at 24p (25p on a PAL camera) records a 5760x3840 file; on the 100M record settings at about 300 Mbps, with")

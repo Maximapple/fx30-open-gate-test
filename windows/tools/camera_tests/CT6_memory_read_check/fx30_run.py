@@ -133,9 +133,14 @@ WRITE_STEPS = {
             "apply ibisroll_fx30_v1 (4-Axis Anamorphic IBIS Roll Lock: 5 words in cpapp-b.bin RAM; OFFLINE-EMULATED ONLY)"),
     "I17": ("libJit_fx30_I17.so", "c629d255687b603ac1c3b42d8543dd0e60651d88a78731f948b7e14817a85875",
             "put back ibisroll_fx30_v1 (restore stock 5-axis IBIS)"),
+    # O41 / O42: 6K-oversampled 1080p 59.94p/50p (fhd60_oversample_fx30_v1; OFFLINE-EMULATED ONLY - not yet tested on physical hardware; Stage 1 measured in fx30#33)
+    "O41": ("libJit_fx30_fhd41.so", "8d9a76d709021311db017acd800f7959a4bdb089c0d70346a745058e907a0896",
+            "apply fhd60_oversample_fx30_v1 (1080p 59.94p/50p 6K oversampling: 4 Thumb-2 sites 0x0B20->0x0820 + stock sensor-window guards; OFFLINE-EMULATED ONLY)"),
+    "O42": ("libJit_fx30_fhd42.so", "01a7ae83e9ce0fb6c7a6097df2f53428564871d44a318c163ea3dafd8c4f1e18",
+            "put back fhd60_oversample_fx30_v1 (restore stock 1080p 59.94p/50p 0x0B20 readout)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800, "O": 3400}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's
@@ -688,7 +693,7 @@ def main():
     ap.add_argument("--remove-library", metavar="SHA256", help="a libJit.so left on the camera's service partition that is none of this kit's: delete it first, "
                                                                "only if its SHA-256 is this (a library of this kit, v1 or v2, is deleted without being named)")
     ap.add_argument("--firmware-shown")
-    ap.add_argument("--writes-memory", action="store_true", help="needed for a write step (L5, L6, B5, B6, L16, L17, L19, L20, N19, S16, S17, P29, P30, K5, K6, K16, K17, K19, K20, M19): it changes the running camera's memory")
+    ap.add_argument("--writes-memory", action="store_true", help="needed for a write step (L5, L6, B5, B6, L16, L17, L19, L20, N19, S16, S17, P29, P30, K5, K6, K16, K17, K19, K20, M19, O41, O42): it changes the running camera's memory")
     a = ap.parse_args()
     if a.which in WRITE_STEPS and a.go and not (a.dry_run or a.selftest) and not a.writes_memory:
         raise SystemExit("%s is a write step: %s. It needs --writes-memory as well. Use fx30_apply.py. Nothing was sent." % (a.which, WRITE_STEPS[a.which][2]))

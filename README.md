@@ -74,6 +74,8 @@ The cause, read from a tester's dump and confirmed in the firmware: the FX30 set
 | `ddxbase_putback.cmd` | Puts `ddxbase_fx30_v1` back (`E17` commit words first, then `D17` caves zeroed) | Yes: memory only |
 | `ibis_roll_lock_apply.cmd` | **Optional (`OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE`):** 4-Axis Anamorphic IBIS Roll Lock (`ibisroll_fx30_v1`: `I16`, keeps Pitch/Yaw/X/Y active). Can also be combined via `--ibis-roll-lock` | **Yes: memory only** |
 | `ibis_roll_lock_putback.cmd` | Puts `ibisroll_fx30_v1` back to stock 5-axis IBIS (`I17`) (`OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE`) | Yes: memory only |
+| `fhd60_oversample_apply.cmd` | **Optional (`OFFLINE-EMULATED ONLY — not yet tested on physical hardware`; Stage 1 in `fx30#33`):** 6K-oversampled 1080p 59.94p/50p (`fhd60_oversample_fx30_v1`: `O41`, `0x0B20` -> `0x0820` with stock sensor-window guards; incompatible with Open Gate `L5`/`B5`/`K5`) | **Yes: memory only** |
+| `fhd60_oversample_putback.cmd` | Puts `fhd60_oversample_fx30_v1` back to stock `0x0B20` readout (`O42`) (`OFFLINE-EMULATED ONLY — not yet tested on physical hardware`) | Yes: memory only |
 
 Nothing in this kit writes to the camera's firmware or to its settings.
 

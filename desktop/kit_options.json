@@ -44,7 +44,8 @@
   "--no-screen",
   "--no-meta",
   "--ddxbase",
-  "--ibis-roll-lock"
+  "--ibis-roll-lock",
+  "--fhd60-oversample"
  ],
  "modes": [
   {
@@ -240,6 +241,20 @@
     "ibis-roll-lock-putback"
    ],
    "text": "Put the 4-Axis IBIS Roll Lock words back to stock 5-axis IBIS (I17)."
+  },
+  {
+   "name": "6K-oversampled 1080p 50p/60p apply (offline-emulated)",
+   "args": [
+    "fhd60-oversample"
+   ],
+   "text": "Redirect 1080p 59.94p/50p from 3x3 line-skipping (0x0B20) to full 6K 1:1 readout (0x0820, 5952x3348) with stock sensor-window guards (O41). OFFLINE-EMULATED ONLY — not yet tested on physical hardware (Stage 1 in fx30#33)."
+  },
+  {
+   "name": "6K-oversampled 1080p 50p/60p putback",
+   "args": [
+    "fhd60-oversample-putback"
+   ],
+   "text": "Put 1080p 59.94p/50p back to stock 0x0B20 readout (O42)."
   }
  ]
 }
