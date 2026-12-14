@@ -125,12 +125,21 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "flash": ("F19",), "flash-putback": ("F20",), "flash-check": ("F18",),
          "cardspeed": ("V19",), "cardspeed-putback": ("V20",), "cardspeed-check": ("V18",),
          "ddxbase-check": ("E15",), "ddxbase": ("E15", "D16", "E16"), "ddxbase-putback": ("E17", "D17"),
-         "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",)}
+         "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",),
+         "logc4": ("LC16",), "logc4-putback": ("LC17",),
+         "awg4": ("AW16",), "awg4-putback": ("AW17",),
+         "arri-curves": ("LC16", "AW16"), "arri-curves-putback": ("AW17", "LC17"),
+         "log3g10": ("LG16",), "log3g10-putback": ("LG17",),
+         "rwg": ("RW16",), "rwg-putback": ("RW17",),
+         "red-curves": ("LG16", "RW16"), "red-curves-putback": ("RW17", "LG17")}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
 IBISROLL = ("ibis-roll-lock", "ibis-roll-lock-putback")
-INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL        # steps that need only the identity lines of a saved check, not the open-gate sites stock
+ARRI_RED_APPLY = ("logc4", "awg4", "arri-curves", "log3g10", "rwg", "red-curves")
+ARRI_RED_PUTBACK = ("logc4-putback", "awg4-putback", "arri-curves-putback", "log3g10-putback", "rwg-putback", "red-curves-putback")
+ARRI_RED = ARRI_RED_APPLY + ARRI_RED_PUTBACK
+INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + ARRI_RED        # steps that need only the identity lines of a saved check, not the open-gate sites stock
 READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
@@ -444,7 +453,7 @@ def main():
     if a.ibis_roll_lock:
         steps = steps + STEPS["ibis-roll-lock"] if a.what in ("apply", "screen") else STEPS["ibis-roll-lock-putback"] + steps
     switching = a.what in ("switch-to-b", "switch-to-a")
-    applying = a.what in ("apply", "screen", "playback", "ddxbase", "ibis-roll-lock") or switching
+    applying = a.what in ("apply", "screen", "playback", "ddxbase", "ibis-roll-lock") or a.what in ARRI_RED_APPLY or switching
     closing = a.what in ("apply", "screen") or switching   # the closing read-only session in Movie: after the open-gate, screen or switch steps
     extra = [x for k in steps if a.what == "putback" for x in OTHER_PUTBACK.get(k, ())]
     for k in list(steps) + extra:                    # every library must be the pinned one before anything starts
@@ -538,6 +547,13 @@ def main():
         say("4-Axis Anamorphic IBIS Roll Lock (ibisroll_fx30_v1): OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.")
         say("  Locks IBIS Roll axis compensation (5 words in cpapp-b.bin RAM) while keeping 4-axis Pitch/Yaw/X/Y stabilization active.")
         say("  A cold boot (battery out for 10 seconds) or ibis-roll-lock-putback returns the camera to stock.")
+        say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what in ARRI_RED:
+        say("ARRI LogC4/AWG4 & RED Log3G10/RWG (ported from fx2#34): OFFLINE-EMULATED ONLY — not yet tested on physical hardware.")
+        say("  Gamma curves (LC16/LG16) replace S-Log3 in coprocessor RAM (903 words, 100% volatile — cleared on cold boot).")
+        say("  Gamut Table A (AW16/RW16) replaces S-Gamut3.Cine in coprocessor backup block 0x02a4000d (39 words at 0x132ff68);")
+        say("  run AW17/RW17 putback to restore S-Gamut3.Cine if the camera flushes 0x02a4000d before power-off.")
+        say("  ARRI and RED are mutually exclusive; put back one before applying the other.")
         say("Before you go on: a charged battery and %s." % STILL)
     elif a.what in ("playback", "playback-putback"):
         say("The playback step is NEW and has NOT RUN ON ANY CAMERA. It changes four instructions of av-cam.bin (the kernel's AV code) and one")
@@ -670,6 +686,12 @@ def main():
         say("  Roll IBIS is locked to 0 while Pitch/Yaw/X/Y remain active. To return to stock: ibis-roll-lock-putback (I17), or battery out for 10 seconds.")
     elif a.what == "ibis-roll-lock-putback":
         say("ibisroll_fx30_v1 is put back to stock (5-axis IBIS restored).")
+    elif a.what in ARRI_RED_APPLY:
+        say("%s applied in coprocessor RAM (OFFLINE-EMULATED ONLY — not yet tested on physical hardware)." % a.what)
+        say("  Set Picture Profile Gamma = S-Log3 and Color Mode = S-Gamut3.Cine.")
+        say("  To return to stock: run %s-putback (AW17/RW17 restores 0x02a4000d Table A if flushed)." % a.what)
+    elif a.what in ARRI_RED_PUTBACK:
+        say("%s completed: stock S-Log3 / S-Gamut3.Cine restored." % a.what)
     if "K5" in steps:
         say("THE 5.7K STATE IS APPLIED (not yet run on any FX30; please report exactly what happens).")
         say("  Expected: XAVC S 4K at 24p (25p on a PAL camera) records a 5760x3840 file; on the 100M record settings at about 300 Mbps, with")

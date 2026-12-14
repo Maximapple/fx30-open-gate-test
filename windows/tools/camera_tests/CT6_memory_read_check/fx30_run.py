@@ -133,9 +133,37 @@ WRITE_STEPS = {
             "apply ibisroll_fx30_v1 (4-Axis Anamorphic IBIS Roll Lock: 5 words in cpapp-b.bin RAM; OFFLINE-EMULATED ONLY)"),
     "I17": ("libJit_fx30_I17.so", "c629d255687b603ac1c3b42d8543dd0e60651d88a78731f948b7e14817a85875",
             "put back ibisroll_fx30_v1 (restore stock 5-axis IBIS)"),
+    # ARRI LogC4 / AWG4 and RED Log3G10 / RWG (ported from fx2#34; OFFLINE-EMULATED ONLY — not yet tested on physical hardware)
+    "LC16": ("libJit_fx30_LC16.so", "d8a573966755789e23ff1e7884e0f83d4445759a6d82fb87108b2f16b01aca4d",
+             "ARRI LogC4 in place of S-Log3 (logc4_fx30_v1: 7 gamma LUT records, 903 words in cpapp-b.bin RAM, line-batched; OFFLINE-EMULATED ONLY)"),
+    "LC17": ("libJit_fx30_LC17.so", "a65dcdd287f7851d24ddf50a58cf9deb9eee4cc52b6b07856aff9fd993a56071",
+             "put back S-Log3 gamma LUT records after LC16 (logc4_fx30_v1)"),
+    "AW16": ("libJit_fx30_AW16.so", "689b0ff35831d10a86142a45ad667d6b54ac495765ba71b35b4a59dfb44a6012",
+             "ARRI Wide Gamut 4 in place of S-Gamut3.Cine (awg4_fx30_v1: 13 WB matrices / 39 words in 0x02a4000d; OFFLINE-EMULATED ONLY)"),
+    "AW17": ("libJit_fx30_AW17.so", "a979f5114ac1fe496683e30f5599353001880de46dacd070a3eb6fc5b88dbf10",
+             "put back S-Gamut3.Cine Table A matrices after AW16 (awg4_fx30_v1)"),
+    "LG16": ("libJit_fx30_LG16.so", "3b59fddba3e12cf0c2877f050eb94c585c49e7f8ec4d47721f66d60d945b7e16",
+             "RED Log3G10 (v3) in place of S-Log3 (log3g10_fx30_v1: 7 gamma LUT records, 903 words in cpapp-b.bin RAM, line-batched; OFFLINE-EMULATED ONLY)"),
+    "LG17": ("libJit_fx30_LG17.so", "06b4a63be01fe32b500ce667ef45db3d6cc9ec3903ded4aaaee88a00e876ded2",
+             "put back S-Log3 gamma LUT records after LG16 (log3g10_fx30_v1)"),
+    "RW16": ("libJit_fx30_RW16.so", "ddbd31723c6ba1f0c7162b72b7b428eaf9cc7ea22efb7dcabe7512cd6c6a65a0",
+             "REDWideGamutRGB in place of S-Gamut3.Cine (rwg_fx30_v1: 13 WB matrices / 39 words in 0x02a4000d; OFFLINE-EMULATED ONLY)"),
+    "RW17": ("libJit_fx30_RW17.so", "a6dfb0e7cae2df112cbc95f3264439543597d244d3c34c5c82f4d767968e6385",
+             "put back S-Gamut3.Cine Table A matrices after RW16 (rwg_fx30_v1)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+_STEP_BASES = {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800,
+               "LC": 2100, "AW": 2200, "LG": 2300, "RW": 2400}
+
+
+def _split_step(step):
+    m = re.match(r"^([A-Za-z]+)(\d+)$", step)
+    if not m:
+        raise ValueError(f"Unexpected step name: {step!r}")
+    return m.group(1), m.group(2)
+
+
+LEVELS.update({k: _STEP_BASES[_split_step(k)[0]] + int(_split_step(k)[1]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's
@@ -179,7 +207,8 @@ def write_result(data):
                "NOT DONE (everything put back)" if pick("NOT DONE: ") else "NOTHING WRITTEN" if any("nothing is written" in ln for ln in lines) else "UNKNOWN")
     problems, notes = split_problems(lines)
     variant = pick("the stored records are the ")
-    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "header_ok": lines[0].startswith("readcheck 1 level %s" % WHICH[1:]),
+    step_lvl = _split_step(WHICH)[1] if WHICH in WRITE_STEPS else WHICH[1:]
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "header_ok": lines[0].startswith("readcheck 1 level %s" % step_lvl),
             "euid": "see the result", "sections": [ln for ln in lines if ln.startswith("== ")], "problems": len(problems),
             "complete": any(ln.startswith("== done") for ln in lines[-3:]),
             "s3": {"step": WHICH, "what": WRITE_STEPS[WHICH][2], "outcome": outcome, "ok": outcome in ("DONE", "NOTHING TO DO", "READY", "APPLIED"),
@@ -461,7 +490,8 @@ def run_helper(data):
         last = ("== level 15 verdict: READY: all guards and sites stock (canned)" if WHICH == "E15"
                 else "== level 18 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH in ("F18", "V18")
                 else "DONE: every site holds the target bytes (canned)")
-        text = "readcheck 1 level %s\neuid 0\n== level %s\n%s\n== done, bytes written before this line: 0\n" % (WHICH[1:], WHICH[1:], last)
+        step_lvl = _split_step(WHICH)[1]
+        text = "readcheck 1 level %s\neuid 0\n== level %s\n%s\n== done, bytes written before this line: 0\n" % (step_lvl, step_lvl, last)
         return text.encode(), "canned"
     try:
         import emu_fx30

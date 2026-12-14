@@ -30,7 +30,7 @@ cd "$H/../helper"
 CC=("$PY" -m ziglang cc -target aarch64-linux-gnu -std=gnu11 -O1 -Wall -Wextra -Werror -fPIC -shared -nostdlib -ffreestanding
     -fno-stack-protector -fno-builtin -fno-asynchronous-unwind-tables -Wl,-soname,libJit.so -Wl,--no-undefined -Wl,-z,now -g0 -s -Wl,-z,max-page-size=4096)
 MODE="${1:-}"
-if [ "$MODE" != "--only-ddxbase" ] && [ "$MODE" != "--only-ibisroll" ]; then
+if [ "$MODE" != "--only-ddxbase" ] && [ "$MODE" != "--only-ibisroll" ] && [ "$MODE" != "--only-arri-red" ]; then
 for L in 5 6; do
   "${CC[@]}" -DLEVEL=$L '-DSITES_H="expected_sites_ogsq_fx30_v2.h"' '-DDESIGN_LABEL="ogsq_fx30_v2"' -DIMAGER=0x13bd0d8UL -DCTRL_DRVPARAM=0x690U -DREC=0x160U \
     readcheck.c "$SEN" -o "$H/libJit_fx30_L$L.so"
@@ -66,7 +66,7 @@ for L in 29 30; do
   "${CC[@]}" -DLEVEL=$L '-DAD_H="expected_ad_avdec8k_fx30_v1.h"' -DAVCAM_PHYS=0x401000000UL readcheck.c -o "$H/libJit_fx30_P$L.so"
 done
 fi
-if [ "$MODE" != "--only-ibisroll" ]; then
+if [ "$MODE" != "--only-ibisroll" ] && [ "$MODE" != "--only-arri-red" ]; then
 # Open-gate dead/hot-pixel fix (ddxbase_fx30_v1): read-only check (E15), cave (D16/D17), single atomic commit word (E16/E17).
 "${CC[@]}" -Wno-unused-function -Wno-unused-const-variable -Wno-unused-variable -DDUMP=0 \
   -I "$H/../helper" -I "$H" "$H/ddxbase_check.c" "$SEN" -o "$H/libJit_fx30_E15.so"
@@ -75,10 +75,19 @@ for L in 16 17; do
   "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_ddxbase_fx30_commit_v1.h"' readcheck.c "$SEN" -o "$H/libJit_fx30_E$L.so"
 done
 fi
-if [ "$MODE" != "--only-ddxbase" ]; then
+if [ "$MODE" != "--only-ddxbase" ] && [ "$MODE" != "--only-arri-red" ]; then
 # 4-Axis Anamorphic IBIS Roll Lock (ibisroll_fx30_v1): apply (I16), put back (I17).
 for L in 16 17; do
   "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_ibisroll_fx30_v1.h"' readcheck.c "$SEN" -o "$H/libJit_fx30_I$L.so"
+done
+fi
+if [ "$MODE" != "--only-ddxbase" ] && [ "$MODE" != "--only-ibisroll" ]; then
+# ARRI LogC4 / AWG4 and RED Log3G10 / RWG (OFFLINE-EMULATED ONLY — not yet tested on physical hardware)
+for L in 16 17; do
+  "${CC[@]}" -DLEVEL=$L -DLINE_BATCH '-DWORDS_H="expected_words_logc4_fx30_v1.h"' readcheck.c "$SEN" -o "$H/libJit_fx30_LC$L.so"
+  "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_awg4_fx30_v1.h"' readcheck.c "$SEN" -o "$H/libJit_fx30_AW$L.so"
+  "${CC[@]}" -DLEVEL=$L -DLINE_BATCH '-DWORDS_H="expected_words_log3g10_fx30_v1.h"' readcheck.c "$SEN" -o "$H/libJit_fx30_LG$L.so"
+  "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_rwg_fx30_v1.h"' readcheck.c "$SEN" -o "$H/libJit_fx30_RW$L.so"
 done
 fi
 cd "$H"
@@ -89,6 +98,8 @@ if [ "$MODE" = "--only-ddxbase" ]; then
   for N in E15 D16 D17 E16 E17; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
 elif [ "$MODE" = "--only-ibisroll" ]; then
   for N in I16 I17; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
+elif [ "$MODE" = "--only-arri-red" ]; then
+  for N in LC16 LC17 AW16 AW17 LG16 LG17 RW16 RW17; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
 else
-  for N in L5 L6 B5 B6 L16 L17 L19 L20 N19 N20 S16 S17 P29 P30 K5 K6 K16 K17 K19 K20 M19 E15 D16 D17 E16 E17 I16 I17; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
+  for N in L5 L6 B5 B6 L16 L17 L19 L20 N19 N20 S16 S17 P29 P30 K5 K6 K16 K17 K19 K20 M19 E15 D16 D17 E16 E17 I16 I17 LC16 LC17 AW16 AW17 LG16 LG17 RW16 RW17; do echo "$(hash_file libJit_fx30_$N.so) $(wc -c < libJit_fx30_$N.so | tr -d ' ') $N"; done
 fi
