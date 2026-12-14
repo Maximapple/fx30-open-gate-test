@@ -10,7 +10,7 @@
   python fx30_apply.py flash | flash-putback | flash-check  [--dry-run]   (NOT RUN ON ANY CAMERA: an external flash with the electronic shutter)
   python fx30_apply.py cardspeed | cardspeed-putback | cardspeed-check  [--dry-run]   (NOT RUN ON ANY CAMERA: no card-speed check, e.g. V90 for S-I)
   python fx30_apply.py ddxbase | ddxbase-putback | ddxbase-check  [--dry-run]   (OFFLINE-EMULATED ONLY, NOT YET RUN ON A PHYSICAL FX30: open-gate dead/hot-pixel fix)
-  every one also takes --selftest (each step's self-test, nothing sent), --replug and --movie-check (below)
+  every one also takes --firmware VERSION, -y / --yes, --selftest (each step's self-test, nothing sent), --replug and --movie-check (below)
 
 ONE USB SESSION (2026-11-29): every step of a run goes to the camera in ONE service session (one_session.py): one wait for the camera as a
 USB drive, no unplugging between steps. A run that writes the open-gate, screen, switch or playback steps starts that session with the
@@ -402,6 +402,9 @@ def one_session_apply(what, plan, shown, applying, identity=False):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", choices=sorted(STEPS))
+    ap.add_argument("-y", "--yes", action="store_true", help="confirmed already: do not ask to type YES before sending (every other check still runs)")
+    ap.add_argument("--firmware", metavar="VERSION", help="the firmware version the camera shows (Menu > Setup > Version), "
+                                                         "so the script does not ask; it must be %s or nothing is sent" % FIRMWARE)
     ap.add_argument("--dry-run", action="store_true", help="show the steps and what each would send; nothing is sent")
     ap.add_argument("--no-screen", action="store_true", help="with apply or putback: without the screen step (S16 / S17)")
     ap.add_argument("--selftest", action="store_true", help="each step's self-test on the simulated camera, and the whole run as ONE simulated session; nothing is sent")
@@ -573,10 +576,16 @@ def main():
         say("(If the open-gate state is already applied in this power-on, its steps will say NOTHING TO DO: that is fine.)")
     else:
         say("Before you go on: a charged battery, and %s." % STILL)
-    if input("Firmware version in the camera's menu: ").strip() != FIRMWARE:
+    shown = a.firmware if a.firmware is not None else input("Firmware version in the camera's menu: ")
+    if a.firmware is not None:
+        say("Firmware version the camera shows (--firmware): %s" % shown.strip())
+    if shown.strip() != FIRMWARE:
         raise SystemExit("Not %s. Nothing was sent." % FIRMWARE)
-    if a.what not in READ_ONLY and input("Type YES to write to the camera's memory: ").strip() != "YES":
-        raise SystemExit("Not confirmed. Nothing was sent.")
+    if a.what not in READ_ONLY:
+        if a.yes:
+            say("Confirmed on the command line (-y): writing to the camera's memory.")
+        elif input("Type YES to write to the camera's memory: ").strip() != "YES":
+            raise SystemExit("Not confirmed. Nothing was sent.")
     if one:
         one_session_apply(a.what, plan, FIRMWARE, applying, identity)
     for n, k in enumerate(steps if not one else (), 1):
