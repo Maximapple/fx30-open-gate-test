@@ -134,8 +134,53 @@ WRITE_STEPS = {
     "I17": ("libJit_fx30_I17.so", "c629d255687b603ac1c3b42d8543dd0e60651d88a78731f948b7e14817a85875",
             "put back ibisroll_fx30_v1 (restore stock 5-axis IBIS)"),
 }
+# --- loader steps: begin (helper_fx30/sdboot/update_runner.py writes this block)
+# The start-up loader, build fx30boot_v1 ("sdboot": helper_fx30/sdboot/, offline-emulated only; NOT run on hardware).
+# W1..W18 stage its files to RAM (/tmp_wbshd/fx30boot), W50..W57 choose a RAM-run plan, W30 runs from RAM, W42 reads status;
+# W40 installs on flash (/etc/fx30boot and /etc/ld.so.preload), W41 uninstalls, W58/W59 toggle /etc/fx30boot/off.
+# Any step in LOADER_FLASH can write flash and requires --writes-flash besides --writes-memory.
+LOADER_STEPS = {
+    "W1": ("sdboot/libJit_fx30_W1.so", "1cf1bcad2447d779001d0a202ef2bad1a7ccbe36903e8cea8ff0624ec17a5e35", "RAM only: bring fx30boot_helper (30288 bytes) of the start-up loader to the camera's RAM disk"),
+    "W2": ("sdboot/libJit_fx30_W2.so", "a92ad0c00cf6eba71187f03aec4dd624c1ed7f1c986aa9e4724e17d314388c70", "RAM only: bring fx30boot_cp.so (6064 bytes) of the start-up loader to the camera's RAM disk"),
+    "W3": ("sdboot/libJit_fx30_W3.so", "faae782d658e9b1c6cb7784823f22d30ccf1794c97ad46269fb50da59eed1bc2", "RAM only: bring fx30boot_hook.so (7608 bytes) of the start-up loader to the camera's RAM disk"),
+    "W4": ("sdboot/libJit_fx30_W4.so", "b84e5c40aaa669bd557a6e477eba20251b0a8f3bca88a16c963a9c46fde170cc", "RAM only: bring libJit_fx30_X61.so (62824 bytes, piece 1 of 2) of the start-up loader to the camera's RAM disk"),
+    "W5": ("sdboot/libJit_fx30_W5.so", "50f3103735c0da194e9a6fea855fd7eeab3ac4953f8659d166021ea25c0478b6", "RAM only: bring libJit_fx30_X61.so (62824 bytes, piece 2 of 2) of the start-up loader to the camera's RAM disk"),
+    "W6": ("sdboot/libJit_fx30_W6.so", "d0d5c8aa90ddb940f6375a24ec31e6f183e45a061ed62c0b9c61ffb44f45d967", "RAM only: bring libJit_fx30_X60.so (26840 bytes) of the start-up loader to the camera's RAM disk"),
+    "W7": ("sdboot/libJit_fx30_W7.so", "893573f2b1973be78f46781e55ca5d0fc1198507d61ef50eae3ae6779248fabf", "RAM only: bring libJit_fx30_X62.so (27648 bytes) of the start-up loader to the camera's RAM disk"),
+    "W8": ("sdboot/libJit_fx30_W8.so", "911c3aa73f03e4f6790c8fe37d2341aa91708f973478e4bb0cdd70bba6bb858e", "RAM only: bring libJit_fx30_X63.so (27656 bytes) of the start-up loader to the camera's RAM disk"),
+    "W9": ("sdboot/libJit_fx30_W9.so", "85092b6ddb68f28fd4a4ad149141c91aa48dba3ed17e491a917e0f385aa5eabb", "RAM only: bring libJit_fx30_X64.so (36888 bytes) of the start-up loader to the camera's RAM disk"),
+    "W10": ("sdboot/libJit_fx30_W10.so", "8ff857fb4555affacedd924cdb8c45dae01173a4ad9c73bd731a5df909be86fc", "RAM only: bring libJit_fx30_X65.so (36896 bytes) of the start-up loader to the camera's RAM disk"),
+    "W11": ("sdboot/libJit_fx30_W11.so", "a69a73ab6f513b0da91513c79a59d11fd55757514fde9f6062b6d7d7bc3328f5", "RAM only: bring libJit_fx30_X66.so (27232 bytes) of the start-up loader to the camera's RAM disk"),
+    "W12": ("sdboot/libJit_fx30_W12.so", "f944132ac6bd8582decb9f8474558399c60935af2742f2448f0e050fba008455", "RAM only: bring libJit_fx30_X67.so (35408 bytes) of the start-up loader to the camera's RAM disk"),
+    "W13": ("sdboot/libJit_fx30_W13.so", "620be72627e084aed76bf86679ea08d43ae650a8f8e06fd72fd5c1638fa029e8", "RAM only: bring libJit_fx30_L5.so (36136 bytes) of the start-up loader to the camera's RAM disk"),
+    "W14": ("sdboot/libJit_fx30_W14.so", "ee9492a63998a88a2b42464cff445cf7d77a4dd5bb22ef1d9429d2c8d7d2381d", "RAM only: bring libJit_fx30_L16.so (16232 bytes) of the start-up loader to the camera's RAM disk"),
+    "W15": ("sdboot/libJit_fx30_W15.so", "1094d0c5d98c68f71d5ba17a016deea531c83c2171476a80e078d3e268000da6", "RAM only: bring libJit_fx30_S16.so (17480 bytes) of the start-up loader to the camera's RAM disk"),
+    "W16": ("sdboot/libJit_fx30_W16.so", "6ac590ecf61a62a9bc52c991359b2c3b77b026361d453ea2af45d0f5549e416e", "RAM only: bring libJit_fx30_B5.so (36136 bytes) of the start-up loader to the camera's RAM disk"),
+    "W17": ("sdboot/libJit_fx30_W17.so", "c05bcde0c78aa70eac276a9d2227ac9f57428353bdb575a15dfac14cbe0cfd54", "RAM only: bring libJit_fx30_K5.so (36136 bytes) of the start-up loader to the camera's RAM disk"),
+    "W18": ("sdboot/libJit_fx30_W18.so", "df9af336cb8376a31015042db50b97c97d12adb702308e1a9b7fc51d642ac081", "RAM only: bring libJit_fx30_K16.so (16824 bytes) of the start-up loader to the camera's RAM disk"),
+    "W30": ("sdboot/libJit_fx30_W30.so", "cf7277fc3d4f96b8a16e425f5f14593eee1cca4e717d60179bf6a6bb5b6b7978", "RAM only: start the start-up loader's helper once, now, from the RAM copy (the chosen plan); no flash is written"),
+    "W40": ("sdboot/libJit_fx30_W40.so", "f93d7725ba446b645f3efa8242425c137dae5704862c0a1cbfedb936ae5d2a89", "FLASH: install the start-up loader (copies its checked files to /etc/fx30boot and writes /etc/ld.so.preload)"),
+    "W41": ("sdboot/libJit_fx30_W41.so", "dd69de47be78cc2e430d07200603eeaeb85c18830ccb6b311f5dda07842f0381", "FLASH: uninstall the start-up loader (removes /etc/ld.so.preload first, then /etc/fx30boot and RAM marks)"),
+    "W42": ("sdboot/libJit_fx30_W42.so", "239584d68b61b0b1dba7697ea58ac17b77c69938c5d111b116ae976b2b6b00ec", "read-only: status of the start-up loader (what is installed, RAM staging, helper log & reports)"),
+    "W50": ("sdboot/libJit_fx30_W50.so", "40dd130d54ac1b2394dac5dfc301fd79371b09123b808cb851230cd447d9b990", "RAM only: choose the helper's plan for W30: check (read-only X61 from outside im.elf)"),
+    "W51": ("sdboot/libJit_fx30_W51.so", "7740b15d858c1248debf29403e4db609ababe14f95a7d9f582765e076e8591c0", "RAM only: choose the helper's plan for W30: og2560 (3840x2560 open gate 24p/25p/30p NTSC/PAL)"),
+    "W52": ("sdboot/libJit_fx30_W52.so", "d95d56a29cc4a52568f6f3cac9596690c073b610cb54cb3b02a9a368dc53e745", "RAM only: choose the helper's plan for W30: og2560nometa (3840x2560 without MP4 headers)"),
+    "W53": ("sdboot/libJit_fx30_W53.so", "b95f15f5cae336dfd76e6c79f64f93dd71dcbf7d0f3b6bd55a5bda2be189ae65", "RAM only: choose the helper's plan for W30: og2560noscreen (3840x2560 without rear-screen step)"),
+    "W54": ("sdboot/libJit_fx30_W54.so", "d97205ad97f440ece39be51e32ce6026dbb63722ffcf9868b75a017baa8f7def", "RAM only: choose the helper's plan for W30: og2560b (3840x2560 variant B sensor timing)"),
+    "W55": ("sdboot/libJit_fx30_W55.so", "8f80145b1bcd9baf59e0b9ff917db5cdbbfc0f23b8fdba7a7ca2c791fff396cc", "RAM only: choose the helper's plan for W30: og2560bnometa (3840x2560 variant B without MP4 headers)"),
+    "W56": ("sdboot/libJit_fx30_W56.so", "3810b2c86d64d4999c7aee039944e77f788bfe2c0f85b8b571a1aa2f5239f721", "RAM only: choose the helper's plan for W30: og57 (5760x3840 open gate, 300 Mbps, MP4 headers)"),
+    "W57": ("sdboot/libJit_fx30_W57.so", "17ef76a5a5982a4120ebb6fa206028dc6f20c1f2472af5d0cdd8195006cf06c7", "RAM only: choose the helper's plan for W30: og57nometa (5760x3840 open gate without MP4 headers)"),
+    "W58": ("sdboot/libJit_fx30_W58.so", "fc68bf1e38ab7a0ee196a03a08d6cc96b4ef4c03012e279ef512c9705fe30e9f", "FLASH (one empty file): switch the start-up hook off (/etc/fx30boot/off)"),
+    "W59": ("sdboot/libJit_fx30_W59.so", "a590085fadb5e5407773d6b0c3b46eed5a9e0493d4698be8687c9cb8320e64ba", "FLASH: switch the start-up hook on again (removes /etc/fx30boot/off)"),
+}
+LOADER_STAGE = ("W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W9", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "W17", "W18")
+LOADER_PLANS = {"check": "W50", "og2560": "W51", "og2560nometa": "W52", "og2560noscreen": "W53", "og2560b": "W54", "og2560bnometa": "W55", "og57": "W56", "og57nometa": "W57"}
+LOADER_FLASH = ("W40", "W41", "W58", "W59")
+LOADER_BUILD = "fx30boot_v1"
+# --- loader steps: end
+WRITE_STEPS.update(LOADER_STEPS)
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800, "W": 3500}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's
@@ -689,9 +734,12 @@ def main():
                                                                "only if its SHA-256 is this (a library of this kit, v1 or v2, is deleted without being named)")
     ap.add_argument("--firmware-shown")
     ap.add_argument("--writes-memory", action="store_true", help="needed for a write step (L5, L6, B5, B6, L16, L17, L19, L20, N19, S16, S17, P29, P30, K5, K6, K16, K17, K19, K20, M19): it changes the running camera's memory")
+    ap.add_argument("--writes-flash", action="store_true", help="needed besides --writes-memory for a start-up loader step that can write the camera's flash (%s)" % ", ".join(LOADER_FLASH))
     a = ap.parse_args()
     if a.which in WRITE_STEPS and a.go and not (a.dry_run or a.selftest) and not a.writes_memory:
         raise SystemExit("%s is a write step: %s. It needs --writes-memory as well. Use fx30_apply.py. Nothing was sent." % (a.which, WRITE_STEPS[a.which][2]))
+    if a.which in LOADER_FLASH and a.go and not (a.dry_run or a.selftest) and not a.writes_flash:
+        raise SystemExit("%s can write the camera's FLASH: %s. It needs --writes-flash as well. Nothing was sent." % (a.which, WRITE_STEPS[a.which][2]))
     if a.remove_library:
         if not re.fullmatch(r"[0-9a-fA-F]{64}", a.remove_library):
             raise SystemExit("--remove-library takes the 64 hexadecimal digits of the file's SHA-256 (the stopped run prints them). Nothing was sent.")
