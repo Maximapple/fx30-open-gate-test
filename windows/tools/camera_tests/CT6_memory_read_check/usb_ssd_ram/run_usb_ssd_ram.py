@@ -28,7 +28,7 @@ import fx30_run as FX30  # noqa: E402
 FIRMWARE = "6.01"
 MODEL = "ILME-FX30"
 LIB_PATH = HERE / "libJit_fx30_usb_ssd_ram.so"
-LIB_SHA256 = "bdcfb43472e41be08d11c13a49a425fcd7b394576ad6a3e31debec072981ce33"
+LIB_SHA256 = "1c543adb57ba0f04de902a5af7ef54b85278b880da281dd5aec1909d66455008"
 DEVINFO = CT6 / "helper_fx30" / "DeviceInfo.xml"
 OUT_ROOT = HERE / "out"
 
