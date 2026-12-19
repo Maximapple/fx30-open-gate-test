@@ -1,0 +1,537 @@
+{
+  "design": "dualbaseiso_fx30_v1",
+  "build": "fx30_601",
+  "camera": "ILME-FX30, firmware 7.02",
+  "title": "Dual Base ISO Toggle (OFFLINE-EMULATED ONLY): Trash/Delete C4 or Switch Base ISO custom key toggles 800 <-> 2500 in Movie",
+  "generated_by": "contrib/fx30/dualbaseiso/build_dualbaseiso.py",
+  "artifact_sha256": {
+    "appFw.so": "72d9136ff0ace1a10220f3da354fb61b1b8aa61236b62f5a42d5cbe4afb24883"
+  },
+  "rx_cave": {
+    "base": "0x1588000",
+    "used_bytes": 692,
+    "padded_bytes": 704
+  },
+  "rw_state": {
+    "base": "0x9dc95c0",
+    "size": 64
+  },
+  "hooks": 5,
+  "pb_entries": 50,
+  "labels": {
+    "fn_get_state": "0x1588000",
+    "gs_done": "0x158803c",
+    "fn_is_movie": "0x1588040",
+    "fn_is_cineei": "0x1588064",
+    "ce_false": "0x15880a8",
+    "ce_ret": "0x15880ac",
+    "fn_get_cur_iso": "0x15880b4",
+    "gci_shared": "0x15880d0",
+    "gci_load": "0x15880d4",
+    "fn_set_iso": "0x15880e0",
+    "hook_shadow": "0x1588134",
+    "hs_pass": "0x158815c",
+    "hook_bk": "0x1588160",
+    "hb_pass": "0x15881a4",
+    "hb_suppress": "0x15881a8",
+    "hook_input_post_remap": "0x15881b0",
+    "hi_match_on_remap": "0x1588204",
+    "hi_match_off_remap": "0x1588210",
+    "hi_slow": "0x1588218",
+    "hi_restore_pass": "0x158829c",
+    "hi_pass_fast": "0x15882b0"
+  },
+  "patches": [
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588000",
+      "va": "0x1588000",
+      "old": "d0cf1d0400000000010100008b000000",
+      "new": "004204b000001791010040b962068652",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588010",
+      "va": "0x1588010",
+      "old": "0000000000000000a8d11d0400000000",
+      "new": "4288a8723f00026b20010054020000b9",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588020",
+      "va": "0x1588020",
+      "old": "010100008b0000000000000000000000",
+      "new": "1f0400b91f0800b9c1018052010c00b9",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588030",
+      "va": "0x1588030",
+      "old": "e0d31d0400000000010100008b000000",
+      "new": "1f1000b91f1400b91f1800b9c0035fd6",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588040",
+      "va": "0x1588040",
+      "old": "000000000000000088d51d0400000000",
+      "new": "fd7bbfa9fd030091789f4e94010040b9",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588050",
+      "va": "0x1588050",
+      "old": "010100008b0000000000000000000000",
+      "new": "220080523f0c007140009f1afd7bc1a8",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588060",
+      "va": "0x1588060",
+      "old": "30d71d0400000000010100008b000000",
+      "new": "c0035fd6fd7bbfa9fd030091b7144f94",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588070",
+      "va": "0x1588070",
+      "old": "0000000000000000d8d81d0400000000",
+      "new": "010040b93f04007181010054a9144f94",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588080",
+      "va": "0x1588080",
+      "old": "010100008b0000000000000000000000",
+      "new": "010040b93f04007101010054d7144f94",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588090",
+      "va": "0x1588090",
+      "old": "80da1d0400000000010100008b000000",
+      "new": "010040b9200080523f08007180000054",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x15880a0",
+      "va": "0x15880a0",
+      "old": "000000000000000028dc1d0400000000",
+      "new": "3f0c00714000005400008052fd7bc1a8",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x15880b0",
+      "va": "0x15880b0",
+      "old": "010100008b0000000000000000000000",
+      "new": "c0035fd6fd7bbfa9fd03009121144f94",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x15880c0",
+      "va": "0x15880c0",
+      "old": "d0dd1d0400000000010100008b000000",
+      "new": "000040b960000034ecba4e9402000014",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x15880d0",
+      "va": "0x15880d0",
+      "old": "000000000000000080df1d0400000000",
+      "new": "e0ba4e94000040b9fd7bc1a8c0035fd6",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x15880e0",
+      "va": "0x15880e0",
+      "old": "010100008b0000000000000000000000",
+      "new": "fd7bbca9fd030091f35301a9f303002a",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x15880f0",
+      "va": "0x15880f0",
+      "old": "28e11d0400000000010100008b000000",
+      "new": "c4ffff97f40300aa21008052810a00b9",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588100",
+      "va": "0x1588100",
+      "old": "0000000000000000d0e21d0400000000",
+      "new": "e08300911f0000f91f0400f9e57c4794",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588110",
+      "va": "0x1588110",
+      "old": "010100008b0000000000000000000000",
+      "new": "e0830091e103132a60674994e0830091",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588120",
+      "va": "0x1588120",
+      "old": "78e41d0400000000010100008b000000",
+      "new": "e47c47949f0a00b9f35341a9fd7bc4a8",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588130",
+      "va": "0x1588130",
+      "old": "000000000000000020e61d0400000000",
+      "new": "c0035fd6094204b0290117912a0140b9",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588140",
+      "va": "0x1588140",
+      "old": "010100008b0000000000000000000000",
+      "new": "6b0686524b88a8725f010b6b81000054",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588150",
+      "va": "0x1588150",
+      "old": "d8e71d0400000000010100008b000000",
+      "new": "2a0940b94a000034c0035fd6d0924814",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588160",
+      "va": "0x1588160",
+      "old": "000000000000000080e91d0400000000",
+      "new": "094204b0290117912a0140b96b068652",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588170",
+      "va": "0x1588170",
+      "old": "010100008b0000000000000000000000",
+      "new": "4b88a8725f010b6b610100542a0540b9",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588180",
+      "va": "0x1588180",
+      "old": "28eb1d0400000000010100008b000000",
+      "new": "2a010034aa658052ea59a0723f000a6b",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588190",
+      "va": "0x1588190",
+      "old": "0000000000000000d0ec1d0400000000",
+      "new": "c00000548a718252ea59a0723f000a6b",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x15881a0",
+      "va": "0x15881a0",
+      "old": "010100008b0000000000000000000000",
+      "new": "400000547f2c001400008052c0035fd6",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x15881b0",
+      "va": "0x15881b0",
+      "old": "78ee1d0400000000010100008b000000",
+      "new": "290840b94a0a80520a04a0723f010a6b",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x15881c0",
+      "va": "0x15881c0",
+      "old": "000000000000000020f01d0400000000",
+      "new": "200200546a0a80520a04a0723f010a6b",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x15881d0",
+      "va": "0x15881d0",
+      "old": "010100008b0000000000000000000000",
+      "new": "00020054ea0a40b90b0080522b01a072",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x15881e0",
+      "va": "0x15881e0",
+      "old": "c8f11d0400000000010100008b000000",
+      "new": "4c010b4b9f090071480600542d008052",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x15881f0",
+      "va": "0x15881f0",
+      "old": "000000000000000070f31d0400000000",
+      "new": "4e0080529f010071ab018e1aec030a2a",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588200",
+      "va": "0x1588200",
+      "old": "010100008b0000000000000000000000",
+      "new": "060000142b008052ec03092a03000014",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588210",
+      "va": "0x1588210",
+      "old": "18f51d0400000000010100008b000000",
+      "new": "4b008052ec03092afd7bbca9fd030091",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588220",
+      "va": "0x1588220",
+      "old": "0000000000000000c0f61d0400000000",
+      "new": "f35301a9f55b02a9f30300aaf40301aa",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588230",
+      "va": "0x1588230",
+      "old": "010100008b0000000000000000000000",
+      "new": "f5030b2af6030c2a82ffff9700030034",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588240",
+      "va": "0x1588240",
+      "old": "68f81d0400000000010100008b000000",
+      "new": "89ffff97c0020035a9008052890a00b9",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588250",
+      "va": "0x1588250",
+      "old": "000000000000000010fa1d0400000000",
+      "new": "bf0600714102005497ffff97f503002a",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588260",
+      "va": "0x1588260",
+      "old": "010100008b0000000000000000000000",
+      "new": "68ffff97c90180526a028052bf02096b",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588270",
+      "va": "0x1588270",
+      "old": "b8fb1d0400000000010100008b000000",
+      "new": "4901891a151800b9090c00b9161400b9",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588280",
+      "va": "0x1588280",
+      "old": "000000000000000060fd1d0400000000",
+      "new": "2a0080520a0400b90b1040b96b050011",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x1588290",
+      "va": "0x1588290",
+      "old": "010100008b0000000000000000000000",
+      "new": "0b1000b9e003092a92ffff97e00313aa",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x15882a0",
+      "va": "0x15882a0",
+      "old": "08ff1d0400000000010100008b000000",
+      "new": "e10314aaf55b42a9f35341a9fd7bc4a8",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-cave",
+      "file_off": "0x15882b0",
+      "va": "0x15882b0",
+      "old": "0000000000000000b0001e0400000000",
+      "new": "2b8d0514000000000000000000000000",
+      "code": true,
+      "note": "code cave chunk (dead .rela.dyn ABS64 records)"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-hook",
+      "file_off": "0x2191e08",
+      "va": "0x2191e08",
+      "old": "5566d597",
+      "new": "ead8cf97",
+      "code": true,
+      "note": "hook_input_post_remap"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-hook",
+      "file_off": "0x27e1e3c",
+      "va": "0x27e1e3c",
+      "old": "982bff97",
+      "new": "be98b697",
+      "code": true,
+      "note": "hook_shadow_0"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-hook",
+      "file_off": "0x27e1e7c",
+      "va": "0x27e1e7c",
+      "old": "882bff97",
+      "new": "ae98b697",
+      "code": true,
+      "note": "hook_shadow_1"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-hook",
+      "file_off": "0x2ec2588",
+      "va": "0x2ec2588",
+      "old": "86439b97",
+      "new": "f6169b97",
+      "code": true,
+      "note": "hook_bk_th"
+    },
+    {
+      "binary": "appFw.so",
+      "kind": "Q-hook",
+      "file_off": "0x2ec25d4",
+      "va": "0x2ec25d4",
+      "old": "73439b17",
+      "new": "e3169b17",
+      "code": true,
+      "note": "hook_bk_wr"
+    }
+  ],
+  "status": "OFFLINE-EMULATED ONLY -- not yet tested on physical hardware"
+}
