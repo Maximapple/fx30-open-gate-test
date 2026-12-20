@@ -129,14 +129,16 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "vol-hstype": ("VH41",), "vol-hstype-putback": ("VH42",),
          "apply57-vol": ("K5", "KV43", "K19"), "putback57-vol": ("K20", "KV44", "K6"),
          "awbprio": ("AW16",), "awbprio-putback": ("AW17",),
-         "awbprio-88": ("AE16",), "awbprio-88-putback": ("AE17",)}
+         "awbprio-88": ("AE16",), "awbprio-88-putback": ("AE17",),
+         "lut-custom-keys": ("LK16",), "lut-custom-keys-putback": ("LK17",)}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
 IBISROLL = ("ibis-roll-lock", "ibis-roll-lock-putback")
 VOL_HSTYPE = ("vol-hstype", "vol-hstype-putback")
 AWBPRIO = ("awbprio", "awbprio-putback", "awbprio-88", "awbprio-88-putback")
-INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + VOL_HSTYPE + AWBPRIO        # steps that need only the identity lines of a saved check, not the open-gate sites stock
+LUTCK = ("lut-custom-keys", "lut-custom-keys-putback")
+INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + VOL_HSTYPE + AWBPRIO + LUTCK        # steps that need only the identity lines of a saved check, not the open-gate sites stock
 READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
@@ -550,6 +552,9 @@ def main():
         say("  Patches 16 bytes in cpapp-b.bin .text (0x0046be1a..0x0046be2a) so Movie 4K uses 4 scaler units without touching 0x0155d630 (BKID 0x00030072).")
         say("  A cold boot (battery out for 10 seconds) or vol-hstype-putback returns the camera to stock.")
         say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what in LUTCK:
+        say("LUT custom keys unlock (%s, 0x45a/0x16f): OFFLINE-EMULATED ONLY — not yet tested on physical hardware." % a.what)
+        say("  8 flag bytes in appFw.so PT_LOAD[0] RX (zero code slots, Still=0). Caveat: unverified on HW whether stock User-LUT bodies use these IDs or a separate LUT key path.")
     elif a.what in AWBPRIO:
         say("FX2-style AWB priority (%s): OFFLINE-EMULATED ONLY — not yet tested on physical hardware." % a.what)
         say("  Volatile cpapp-b.bin RX LDRB.W override (0x241376 White / 0x241380 Ambience, 3 aligned 4-byte words; zero BK4/backup writes).")
