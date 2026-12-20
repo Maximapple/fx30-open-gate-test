@@ -116,7 +116,10 @@ class VolatileHsTypeFX30Tests(unittest.TestCase):
                 if not isinstance(data, dict):
                     continue
                 for key in ("patches", "sites"):
-                    for p in data.get(key, []):
+                    items = data.get(key, [])
+                    if not isinstance(items, list):
+                        continue
+                    for p in items:
                         if isinstance(p, dict) and "ram_address" in p:
                             try:
                                 a = int(str(p["ram_address"]), 16)
