@@ -240,6 +240,34 @@
     "ibis-roll-lock-putback"
    ],
    "text": "Put the 4-Axis IBIS Roll Lock words back to stock 5-axis IBIS (I17)."
+  },
+  {
+   "name": "Volatile HsTypeToIndex apply",
+   "args": [
+    "vol-hstype"
+   ],
+   "text": "OFFLINE-EMULATED ONLY — not yet tested on physical hardware. Apply volatile Movie-only HsTypeToIndex (VH41: 16 bytes at 0x0046be1a..0x0046be2a; zero writes to 0x0155d630 / BKID 0x00030072)."
+  },
+  {
+   "name": "Volatile HsTypeToIndex putback",
+   "args": [
+    "vol-hstype-putback"
+   ],
+   "text": "OFFLINE-EMULATED ONLY — not yet tested on physical hardware. Put back stock HsTypeToIndex (VH42)."
+  },
+  {
+   "name": "Open gate 57k volatile apply",
+   "args": [
+    "apply57-vol"
+   ],
+   "text": "OFFLINE-EMULATED ONLY — not yet tested on physical hardware. 5.7K open gate using volatile Movie-only HsTypeToIndex (KV43) instead of writing 0x0155d630 / BKID 0x00030072 (Still and S&Q HD 240 fps remain stock)."
+  },
+  {
+   "name": "Open gate 57k volatile putback",
+   "args": [
+    "putback57-vol"
+   ],
+   "text": "OFFLINE-EMULATED ONLY — not yet tested on physical hardware. Put back 5.7K volatile open gate (KV44)."
   }
  ]
 }

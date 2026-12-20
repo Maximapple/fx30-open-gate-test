@@ -125,12 +125,15 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "flash": ("F19",), "flash-putback": ("F20",), "flash-check": ("F18",),
          "cardspeed": ("V19",), "cardspeed-putback": ("V20",), "cardspeed-check": ("V18",),
          "ddxbase-check": ("E15",), "ddxbase": ("E15", "D16", "E16"), "ddxbase-putback": ("E17", "D17"),
-         "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",)}
+         "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",),
+         "vol-hstype": ("VH41",), "vol-hstype-putback": ("VH42",),
+         "apply57-vol": ("K5", "KV43", "K19"), "putback57-vol": ("K20", "KV44", "K6")}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
 IBISROLL = ("ibis-roll-lock", "ibis-roll-lock-putback")
-INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL        # steps that need only the identity lines of a saved check, not the open-gate sites stock
+VOL_HSTYPE = ("vol-hstype", "vol-hstype-putback")
+INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + VOL_HSTYPE        # steps that need only the identity lines of a saved check, not the open-gate sites stock
 READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
@@ -424,28 +427,28 @@ def main():
         raise SystemExit("--variant-b goes with apply or putback (after a normal apply use switch-to-b). Nothing was sent.")
     if a.variant_b:
         steps = tuple(VARIANT_B.get(k, k) for k in steps)
-    if a.no_screen and a.what not in ("apply", "putback"):
-        raise SystemExit("--no-screen goes with apply or putback. Nothing was sent.")
-    if a.no_meta and a.what != "apply":
-        raise SystemExit("--no-meta goes with apply (the put back L20 puts back either encoder step). Nothing was sent.")
+    if a.no_screen and a.what not in ("apply", "putback", "apply57-vol", "putback57-vol"):
+        raise SystemExit("--no-screen goes with apply, putback, apply57-vol, or putback57-vol. Nothing was sent.")
+    if a.no_meta and a.what not in ("apply", "apply57-vol"):
+        raise SystemExit("--no-meta goes with apply or apply57-vol (the put backs L20 / K20 put back either encoder step). Nothing was sent.")
     if a.no_meta:
-        steps = tuple("N19" if k == "L19" else k for k in steps)
+        steps = tuple({"L19": "N19", "K19": "M19"}.get(k, k) for k in steps)
     if a.k57:
         steps = tuple(K57.get(k, k) for k in steps)
-    if a.ddxbase and a.what not in ("apply", "putback"):
-        raise SystemExit("--ddxbase goes with apply or putback (or run ddxbase / ddxbase-putback / ddxbase-check standalone). Nothing was sent.")
-    if a.ibis_roll_lock and a.what not in ("apply", "putback", "screen", "screen-putback"):
-        raise SystemExit("--ibis-roll-lock goes with apply, putback, screen, or screen-putback (or run ibis-roll-lock / ibis-roll-lock-putback standalone). Nothing was sent.")
+    if a.ddxbase and a.what not in ("apply", "putback", "apply57-vol", "putback57-vol"):
+        raise SystemExit("--ddxbase goes with apply, putback, apply57-vol, or putback57-vol (or run ddxbase / ddxbase-putback / ddxbase-check standalone). Nothing was sent.")
+    if a.ibis_roll_lock and a.what not in ("apply", "putback", "apply57-vol", "putback57-vol", "screen", "screen-putback"):
+        raise SystemExit("--ibis-roll-lock goes with apply, putback, apply57-vol, putback57-vol, screen, or screen-putback (or run ibis-roll-lock / ibis-roll-lock-putback standalone). Nothing was sent.")
     with_screen = not a.no_screen
-    if a.what in ("apply", "putback") and with_screen:
-        steps = steps + STEPS["screen"] if a.what == "apply" else STEPS["screen-putback"] + steps
+    if a.what in ("apply", "putback", "apply57-vol", "putback57-vol") and with_screen:
+        steps = steps + STEPS["screen"] if a.what in ("apply", "apply57-vol") else STEPS["screen-putback"] + steps
     if a.ddxbase:
-        steps = steps + STEPS["ddxbase"] if a.what == "apply" else STEPS["ddxbase-putback"] + steps
+        steps = steps + STEPS["ddxbase"] if a.what in ("apply", "apply57-vol") else STEPS["ddxbase-putback"] + steps
     if a.ibis_roll_lock:
-        steps = steps + STEPS["ibis-roll-lock"] if a.what in ("apply", "screen") else STEPS["ibis-roll-lock-putback"] + steps
+        steps = steps + STEPS["ibis-roll-lock"] if a.what in ("apply", "apply57-vol", "screen") else STEPS["ibis-roll-lock-putback"] + steps
     switching = a.what in ("switch-to-b", "switch-to-a")
-    applying = a.what in ("apply", "screen", "playback", "ddxbase", "ibis-roll-lock") or switching
-    closing = a.what in ("apply", "screen") or switching   # the closing read-only session in Movie: after the open-gate, screen or switch steps
+    applying = a.what in ("apply", "apply57-vol", "screen", "playback", "ddxbase", "ibis-roll-lock", "vol-hstype") or switching
+    closing = a.what in ("apply", "apply57-vol", "screen") or switching   # the closing read-only session in Movie: after the open-gate, screen or switch steps
     extra = [x for k in steps if a.what == "putback" for x in OTHER_PUTBACK.get(k, ())]
     for k in list(steps) + extra:                    # every library must be the pinned one before anything starts
         name, sha, _ = fx30_run.WRITE_STEPS[k]
@@ -538,6 +541,16 @@ def main():
         say("4-Axis Anamorphic IBIS Roll Lock (ibisroll_fx30_v1): OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.")
         say("  Locks IBIS Roll axis compensation (5 words in cpapp-b.bin RAM) while keeping 4-axis Pitch/Yaw/X/Y stabilization active.")
         say("  A cold boot (battery out for 10 seconds) or ibis-roll-lock-putback returns the camera to stock.")
+        say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what in ("vol-hstype", "vol-hstype-putback"):
+        say("Volatile Movie-only HsTypeToIndex (VH41/VH42): OFFLINE-EMULATED ONLY — not yet tested on physical hardware.")
+        say("  Patches 16 bytes in cpapp-b.bin .text (0x0046be1a..0x0046be2a) so Movie 4K uses 4 scaler units without touching 0x0155d630 (BKID 0x00030072).")
+        say("  A cold boot (battery out for 10 seconds) or vol-hstype-putback returns the camera to stock.")
+        say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what in ("apply57-vol", "putback57-vol"):
+        say("5.7K volatile open gate (KV43/KV44): OFFLINE-EMULATED ONLY — not yet tested on physical hardware.")
+        say("  Uses volatile Movie-only HsTypeToIndex instead of writing 0x0155d630 / BKID 0x00030072 (Still and S&Q HD 240 fps remain stock).")
+        say("  A cold boot (battery out for 10 seconds) or putback57-vol returns the camera to stock.")
         say("Before you go on: a charged battery and %s." % STILL)
     elif a.what in ("playback", "playback-putback"):
         say("The playback step is NEW and has NOT RUN ON ANY CAMERA. It changes four instructions of av-cam.bin (the kernel's AV code) and one")
