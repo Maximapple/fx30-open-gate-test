@@ -406,3 +406,16 @@ Built on [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) (vendored under `
 > **OFFLINE-EMULATED ONLY — not yet tested on physical hardware.**
 
 Optional, strictly RAM-only coprocessor step (`readcheck.c` LEVEL 16 apply / LEVEL 17 put back) that makes `cp_Mount_IsModelIdFiltered` always return `0` (ILME-FX30 6.01, site `0x9f1458`, `42f21f00` -> `00207047`, 12 callers). Zero flash writes; cleared on battery pull / cold boot. See [`contrib/fx30/lensaf/README.md`](contrib/fx30/lensaf/README.md).
+
+## Additional RAM-Only Features (Wave 11–13)
+
+> **Status: `OFFLINE-EMULATED ONLY — not yet tested on physical hardware.`**
+
+All features below are strictly RAM-only (zero flash/NVRAM writes; a 10-second cold boot battery pull returns the camera to stock):
+
+- **Volatile Movie-only `HsTypeToIndex` & 5.7K Open Gate (`VH41`/`VH42`, `KV43`/`KV44`):** `fx30_apply.py vol-hstype` / `vol-hstype-putback` and `apply57-vol` / `putback57-vol` (avoids writing `0x0155d630` / `BKID 0x00030072`). See `contrib/fx30_volatile_og57cp/`.
+- **HEVC All-Intra XAVC S-I 4K (`ogfilesih2560_fx30_v1`, `s29`/`s30`):** See [`contrib/fx30/sihevc/README.md`](contrib/fx30/sihevc/README.md).
+- **One-Button Dual Base ISO Toggle (`dualbaseiso_fx30_v1`, `q36`/`q37`/`q38`):** 800 <-> 2500 toggle on FX30 6.01. See [`contrib/fx30/dualbaseiso/README.md`](contrib/fx30/dualbaseiso/README.md).
+- **Full-Frame H.265 (HEVC) 4K 29.97p (`ntsc30_hevc_fx30_v1`):** standalone `libJit_fx30_ntsc30hevc_{apply,putback}.so`. See [`windows/tools/modding/ntsc30_hevc/README.md`](windows/tools/modding/ntsc30_hevc/README.md).
+- **USB-C 3.0 SSD Slot-2 Redirection (FX30 6.01):** See [`windows/tools/camera_tests/CT6_memory_read_check/usb_ssd_ram/README.md`](windows/tools/camera_tests/CT6_memory_read_check/usb_ssd_ram/README.md).
+- **Worldwide 5 GHz Wi-Fi Unlock (`QCA6174A`, FX30 6.01):** standalone `libJit_fx30_wifi5ghz_{apply,putback}.so`. See [`contrib/fx30-6.01-wifi-5ghz/README.md`](contrib/fx30-6.01-wifi-5ghz/README.md).
