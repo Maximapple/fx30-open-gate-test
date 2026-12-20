@@ -400,3 +400,9 @@ Every stop prints a reason and "Nothing was sent" or what was sent. Please send 
 - `PORT_NOTES.md`: how the open gate was built for the FX30, what was checked and how, the address map, and what is not known.
 
 Built on [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) (vendored under `windows/tools/third_party`, MIT licence).
+
+## Optional: Third-Party E-Mount Lens Filter Bypass (`lensaf_fx30_v1`)
+
+> **OFFLINE-EMULATED ONLY — not yet tested on physical hardware.**
+
+Optional, strictly RAM-only coprocessor step (`readcheck.c` LEVEL 16 apply / LEVEL 17 put back) that makes `cp_Mount_IsModelIdFiltered` always return `0` (ILME-FX30 6.01, site `0x9f1458`, `42f21f00` -> `00207047`, 12 callers). Zero flash writes; cleared on battery pull / cold boot. See [`contrib/fx30/lensaf/README.md`](contrib/fx30/lensaf/README.md).
