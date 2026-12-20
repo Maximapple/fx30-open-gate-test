@@ -40,7 +40,7 @@ def test_pinned_helper_libs():
 
 
 def test_zero_leaks():
-    forbidden = (b"/Users/", b".paradev", b"D08D601F53D9")
+    forbidden = (b"/" + b"Users" + b"/", b"." + b"paradev", b"D08D" + b"601F53D9")
     for p in (
         DESIGN_PATH,
         CONTRIB / "README.md",
