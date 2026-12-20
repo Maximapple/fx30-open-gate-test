@@ -1,0 +1,62 @@
+{
+  "design": "vnroff_fx30_v1",
+  "feature": "vnroff",
+  "module": "video_nr_off",
+  "model": "ILME-FX30",
+  "firmware": "6.01",
+  "artifact": "cpapp-b.bin",
+  "artifact_sha256": "2877ba56332e9157bfea7610b2ac8561e6edfbea9c26ff8bafa0531f8fe3a247",
+  "space": "cp",
+  "ram_only": true,
+  "status": "OFFLINE-EMULATED ONLY \u2014 not yet tested on physical hardware",
+  "note": "vnroff (video_nr_off) OFFLINE-EMULATED ONLY",
+  "guards": [
+    {
+      "addr": "0x716376",
+      "bytes": "06e0002313604df6400290f8240088500120c1f810097047"
+    },
+    {
+      "addr": "0x343fc8",
+      "bytes": "392099f88a01012805d100207082c6e90000b060f1e099f8"
+    },
+    {
+      "addr": "0x345948",
+      "bytes": "1af80010032902d201f0010004e00ff644404cf387f20020"
+    }
+  ],
+  "writes": [
+    {
+      "addr": "0x716384",
+      "old": "88",
+      "new": "8b"
+    },
+    {
+      "addr": "0x343fd0",
+      "old": "05",
+      "new": "ff"
+    },
+    {
+      "addr": "0x345950",
+      "old": "01",
+      "new": "41"
+    }
+  ],
+  "libs": {
+    "apply": {
+      "step": "VN16",
+      "level": 8416,
+      "file": "libJit_fx30_vnroff_apply.so",
+      "bytes": 9280,
+      "sha256": "8c7bcf4616249f33b5b645d9871a5c709df4d74add5bc5099b8258c7b8c835f2"
+    },
+    "putback": {
+      "step": "VN17",
+      "level": 8417,
+      "file": "libJit_fx30_vnroff_putback.so",
+      "bytes": 8832,
+      "sha256": "663c8cb2914f113a4742bd97d6a6c94a4a37a5b49cd8be0df435544c9bbe80a6"
+    }
+  },
+  "header": "expected_patchset_vnroff_fx30_v1.h",
+  "func_check": "0x716384: 'str r0, [r1, r2]' -> 'str r3, [r1, r2]'; 0x343fd0: 'bne #0x343fde' -> 'bne #0x343fd2'; 0x345950: 'and r0, r1, #1' -> 'orr r0, r1, #1'"
+}

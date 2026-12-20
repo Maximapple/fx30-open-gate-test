@@ -1,0 +1,75 @@
+{
+  "design": "dcal_warm_fx30_v1",
+  "feature": "dcal",
+  "module": "lcd_dcal_warm_d65",
+  "model": "ILME-FX30",
+  "firmware": "6.01",
+  "artifact": "cpapp-b.bin",
+  "artifact_sha256": "2877ba56332e9157bfea7610b2ac8561e6edfbea9c26ff8bafa0531f8fe3a247",
+  "space": "cp",
+  "ram_only": true,
+  "status": "OFFLINE-EMULATED ONLY \u2014 not yet tested on physical hardware",
+  "note": "dcal (lcd_dcal_warm_d65) OFFLINE-EMULATED ONLY",
+  "guards": [
+    {
+      "addr": "0xb79c00",
+      "bytes": "00000000000000000000000000000000"
+    },
+    {
+      "addr": "0xb79c7c",
+      "bytes": "0000000000000000"
+    },
+    {
+      "addr": "0xb2c864",
+      "bytes": "05f0c4fa"
+    },
+    {
+      "addr": "0x4fba9c",
+      "bytes": "36f2d1f1"
+    },
+    {
+      "addr": "0x4fbaac",
+      "bytes": "36f249f2"
+    }
+  ],
+  "writes": [
+    {
+      "addr": "0xb79c00",
+      "old": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "new": "0cb1b8f7f5b87fb518a46b460326186814f8015b68434030a0f3c81001c3013ef5d10fbcb8f7e4f870bd04b910a0b8f708b90cb1b8f785b970b5cab00ba4e58a6a46932340f2005630f8024b6c4304f50074a40ab44288bf344622f8024b013bf2d16846b8f76df94ab070bd858078000002000000000000000200000000000000020004"
+    },
+    {
+      "addr": "0xb2c864",
+      "old": "05f0c4fa",
+      "new": "4df0ccf9"
+    },
+    {
+      "addr": "0x4fba9c",
+      "old": "36f2d1f1",
+      "new": "7ef2c5f0"
+    },
+    {
+      "addr": "0x4fbaac",
+      "old": "36f249f2",
+      "new": "7ef2c1f0"
+    }
+  ],
+  "libs": {
+    "apply": {
+      "step": "DC16",
+      "level": 8216,
+      "file": "libJit_fx30_dcal_apply.so",
+      "bytes": 9984,
+      "sha256": "da6e7230a58b84422d21108d47831d9e1eecaebe43ac69e2514a95be9d115e6d"
+    },
+    "putback": {
+      "step": "DC17",
+      "level": 8217,
+      "file": "libJit_fx30_dcal_putback.so",
+      "bytes": 10328,
+      "sha256": "7efa312efeb093df4c2759ee7ce2b61951fd1665d46e3324d879d52de74b3e8b"
+    }
+  },
+  "header": "expected_patchset_dcal_warm_fx30_v1.h",
+  "func_check": "EVF=(100, 100, 100) LCD=(104, 100, 94) vph_gain=0xb31df0"
+}

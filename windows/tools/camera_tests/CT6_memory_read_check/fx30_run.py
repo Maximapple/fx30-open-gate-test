@@ -171,11 +171,21 @@ WRITE_STEPS = {
              "apply fx30_vdsq_proto_v1 (vertical desqueeze prototype, 144 B cave 0xb79b00; conflicts w/ lcd32dsq_fx30_v1 @ 0x1e2f10; OFFLINE-EMULATED ONLY)"),
     "VD17": ("libJit_fx30_vdsq_putback.so", "b4cbdc70a93bde2b3c0224bf6968df2a6987c433497b628fb646c15863439154",
              "put back fx30_vdsq_proto_v1 (restore 0x1e2f10 hook and zero cave 0xb79b00..0xb79b90; OFFLINE-EMULATED ONLY)"),
+    # DC16/DC17: LCD display color calibration dcal_warm_fx30_v1 (132B Thumb-2 stub, warm-d65, LCD r4==0 / EVF stock, 0 flash writes; OFFLINE-EMULATED ONLY).
+    "DC16": ("libJit_fx30_dcal_apply.so", "da6e7230a58b84422d21108d47831d9e1eecaebe43ac69e2514a95be9d115e6d", "apply dcal_warm_fx30_v1 (LCD warm-d65 132B stub, EVF stock; OFFLINE-EMULATED ONLY)"),
+    "DC17": ("libJit_fx30_dcal_putback.so", "7efa312efeb093df4c2759ee7ce2b61951fd1665d46e3324d879d52de74b3e8b", "put back dcal_warm_fx30_v1 (restore stock VPH hooks & cave; OFFLINE-EMULATED ONLY)"),
+    # DP16/DP17: De-squeeze photo-mode aspect protection dsqpp_fx30_v1 (76B in-place cpapp-b.bin, 0 caves; OFFLINE-EMULATED ONLY).
+    # Note: conflicts with lcd32dsq_fx30_v1 guards at 0x1e2f40..0x1e2f4f and 0x1e2f80..0x1e2f8f (0 write overlap; apply lcd32dsq first if combining).
+    "DP16": ("libJit_fx30_dsqpp_apply.so", "a8ac555ddee1a5768cdd26237d6f59fe9269e89534cc6905a79bdfcc11991af5", "apply dsqpp_fx30_v1 (de-squeeze photo-mode aspect protection, 76B in-place; OFFLINE-EMULATED ONLY)"),
+    "DP17": ("libJit_fx30_dsqpp_putback.so", "19a0e32454007e5f52c21c41928906ba946d939f63edb34ff5dcce6c4b0434be", "put back dsqpp_fx30_v1 (restore stock DSQ_CALC; OFFLINE-EMULATED ONLY)"),
+    # VN16/VN17: Video NR Off (Temporal+Spatial) vnroff_fx30_v1 (3B in-place cpapp-b.bin, 0 caves, 0 overlap; OFFLINE-EMULATED ONLY).
+    "VN16": ("libJit_fx30_vnroff_apply.so", "8c7bcf4616249f33b5b645d9871a5c709df4d74add5bc5099b8258c7b8c835f2", "apply vnroff_fx30_v1 (Video NR Off Temporal+Spatial, 3B in-place; OFFLINE-EMULATED ONLY)"),
+    "VN17": ("libJit_fx30_vnroff_putback.so", "663c8cb2914f113a4742bd97d6a6c94a4a37a5b49cd8be0df435544c9bbe80a6", "put back vnroff_fx30_v1 (restore stock CamNrv, CAMNRS & IsCamNrsDisabled; OFFLINE-EMULATED ONLY)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
 LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800}[k[0]] + int(k[1:])
                for k in WRITE_STEPS if k[1:].isdigit()})
-LEVELS.update({"VH41": 6041, "VH42": 6042, "KV43": 6143, "KV44": 6144, "AW16": 7116, "AW17": 7117, "AE16": 7216, "AE17": 7217, "LK16": 7416, "LK17": 7417, "ZP16": 7516, "ZP17": 7517, "HD16": 7616, "HD17": 7617, "VD16": 7816, "VD17": 7817})
+LEVELS.update({"VH41": 6041, "VH42": 6042, "KV43": 6143, "KV44": 6144, "AW16": 7116, "AW17": 7117, "AE16": 7216, "AE17": 7217, "LK16": 7416, "LK17": 7417, "ZP16": 7516, "ZP17": 7517, "HD16": 7616, "HD17": 7617, "VD16": 7816, "VD17": 7817, "DC16": 8216, "DC17": 8217, "DP16": 8316, "DP17": 8317, "VN16": 8416, "VN17": 8417})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's
@@ -219,7 +229,7 @@ def write_result(data):
                "NOT DONE (everything put back)" if pick("NOT DONE: ") else "NOTHING WRITTEN" if any("nothing is written" in ln for ln in lines) else "UNKNOWN")
     problems, notes = split_problems(lines)
     variant = pick("the stored records are the ")
-    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "header_ok": lines[0].startswith("readcheck 1 level %s" % re.sub(r"^[A-Z]+", "", WHICH)),
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "header_ok": lines[0].startswith("readcheck 1 level %s" % (LEVELS[WHICH] if WHICH in ("DC16", "DC17", "DP16", "DP17", "VN16", "VN17") else re.sub(r"^[A-Z]+", "", WHICH))),
             "euid": "see the result", "sections": [ln for ln in lines if ln.startswith("== ")], "problems": len(problems),
             "complete": any(ln.startswith("== done") for ln in lines[-3:]),
             "s3": {"step": WHICH, "what": WRITE_STEPS[WHICH][2], "outcome": outcome, "ok": outcome in ("DONE", "NOTHING TO DO", "READY", "APPLIED"),
@@ -501,7 +511,7 @@ def run_helper(data):
         last = ("== level 15 verdict: READY: all guards and sites stock (canned)" if WHICH == "E15"
                 else "== level 18 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH in ("F18", "V18")
                 else "DONE: every site holds the target bytes (canned)")
-        lvl_num = re.sub(r"^[A-Z]+", "", WHICH)
+        lvl_num = str(LEVELS[WHICH]) if WHICH in ("DC16", "DC17", "DP16", "DP17", "VN16", "VN17") else re.sub(r"^[A-Z]+", "", WHICH)
         text = "readcheck 1 level %s\neuid 0\n== level %s\n%s\n== done, bytes written before this line: 0\n" % (lvl_num, lvl_num, last)
         return text.encode(), "canned"
     try:
