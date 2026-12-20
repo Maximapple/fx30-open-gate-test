@@ -1,0 +1,34 @@
+{
+  "design": "og57cp_volatile_fx30_v1",
+  "build": "fx30_601",
+  "camera": "ILME-FX30 (FX30), firmware 6.01",
+  "status": "OFFLINE-EMULATED ONLY — not yet tested on physical hardware",
+  "persistent_writes": false,
+  "replaces": "og57cp_fx30_v1 (drops persistent BKID 0x00030072 / 0x0155d630 write)",
+  "artifact_sha256": {
+    "cpapp-b.bin": "2877ba56332e9157bfea7610b2ac8561e6edfbea9c26ff8bafa0531f8fe3a247"
+  },
+  "sites": [
+    {"kind": "code_text", "ram_address": "0x0046be1a", "file_off": "0x00363e1a", "old": "4df22062", "new": "01280ad1"},
+    {"kind": "code_text", "ram_address": "0x0046be1e", "file_off": "0x00363e1e", "old": "c0f25512", "new": "aa1e012a"},
+    {"kind": "code_text", "ram_address": "0x0046be22", "file_off": "0x00363e22", "old": "127c013a", "new": "98bf0421"},
+    {"kind": "code_text", "ram_address": "0x0046be26", "file_off": "0x00363e26", "old": "d3b2022b", "new": "00f005b8"},
+    {"kind": "ram_table", "ram_address": "0x020b6c8c", "old": "888c0b02", "new": "608d0b02"},
+    {"kind": "ram_table", "ram_address": "0x020b6c88", "old": "46040000", "new": "3f040000"},
+    {"kind": "ram_table", "ram_address": "0x0155d448", "old": "d9020000", "new": "3f040000"},
+    {"kind": "ram_table", "ram_address": "0x0155d444", "old": "000f7008", "new": "8016000f"}
+  ],
+  "guards": [
+    {"id": "anchor_1", "kind": "code_anchor", "ram_address": "0x0046bdd4", "file_off": "0x00363dd4", "bytes": "b0b502af14460d46002b4dd19ff2b5fe"},
+    {"id": "anchor_2", "kind": "code_anchor", "ram_address": "0x0046bde4", "file_off": "0x00363de4", "bytes": "0c2d14d80121a94011f4fc5f01d00121"},
+    {"id": "anchor_3", "kind": "code_anchor", "ram_address": "0x0046be34", "file_off": "0x00363e34", "bytes": "012804d1481e022807d20320b0bd0129"},
+    {"id": "anchor_4", "kind": "code_anchor", "ram_address": "0x0046be44", "file_off": "0x00363e44", "bytes": "1ad0022905d10120b0bd042908d10420"},
+    {"id": "camshadow_pre", "kind": "nvram_guard", "ram_address": "0x0155d628", "bytes": "0000000000000000"},
+    {"id": "camshadow_word", "kind": "nvram_guard", "ram_address": "0x0155d630", "bytes": "00000000"},
+    {"id": "camshadow_post", "kind": "nvram_guard", "ram_address": "0x0155d634", "bytes": "00000000"},
+    {"id": "dmm_row_prev", "kind": "ram_guard", "ram_address": "0x020b6c80", "bytes": "45040000808c0b02"},
+    {"id": "dmm_row_0498", "kind": "ram_guard", "ram_address": "0x020b6d60", "bytes": "98040000608d0b02"},
+    {"id": "dmm_key_05f2", "kind": "ram_guard", "ram_address": "0x020b8d60", "bytes": "f2050000ffffffff"},
+    {"id": "sz_tbl_prev", "kind": "ram_guard", "ram_address": "0x0155d43c", "bytes": "000f70083e040000"}
+  ]
+}
