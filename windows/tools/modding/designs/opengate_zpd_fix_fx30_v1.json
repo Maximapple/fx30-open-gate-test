@@ -1,0 +1,103 @@
+{
+  "design": "opengate_zpd_fix_fx30_v1",
+  "build": "fx30_601",
+  "model": "ILME-FX30",
+  "firmware": "6.01",
+  "status": "OFFLINE-EMULATED ONLY \u2014 not yet tested on physical hardware",
+  "ram_only": true,
+  "zero_flash_writes": true,
+  "based_on": "Himpq/FireHydrant (opengate_glitch/) & Himpq/Pilot (al6k_tables.h, MIT)",
+  "artifact_sha256": {
+    "cpapp-b.bin": "2877ba56332e9157bfea7610b2ac8561e6edfbea9c26ff8bafa0531f8fe3a247"
+  },
+  "guards": [
+    {
+      "addr": "0xc8b7c8",
+      "bytes": "fe020000f502f5020200020003000300"
+    },
+    {
+      "addr": "0xc8b7f8",
+      "bytes": "0000010000000000"
+    },
+    {
+      "addr": "0xc8ba38",
+      "bytes": "fe020000f502f502"
+    },
+    {
+      "addr": "0xc8ba40",
+      "bytes": "02000200030003000800000000000000"
+    },
+    {
+      "addr": "0xc8ba50",
+      "bytes": "00000000880000000700000001000000"
+    },
+    {
+      "addr": "0xc8ba70",
+      "bytes": "01000100020002000000c400"
+    },
+    {
+      "addr": "0xc8bca8",
+      "bytes": "fe020000f502f5020200020003000300"
+    },
+    {
+      "addr": "0xc8bcb8",
+      "bytes": "0800000000000000"
+    }
+  ],
+  "sites": [
+    {
+      "ram_address": "0xc8b7e4",
+      "len": 4,
+      "old": "56000000",
+      "new": "62000000"
+    },
+    {
+      "ram_address": "0xc8b7f4",
+      "len": 4,
+      "old": "af0d0000",
+      "new": "cb0f0000"
+    },
+    {
+      "ram_address": "0xc8b808",
+      "len": 4,
+      "old": "12009200",
+      "new": "12009e00"
+    },
+    {
+      "ram_address": "0xc8ba64",
+      "len": 4,
+      "old": "e10d0000",
+      "new": "f10f0000"
+    },
+    {
+      "ram_address": "0xc8bcc4",
+      "len": 4,
+      "old": "54000000",
+      "new": "60000000"
+    },
+    {
+      "ram_address": "0xc8bcd4",
+      "len": 4,
+      "old": "ed0c0000",
+      "new": "390f0000"
+    },
+    {
+      "ram_address": "0xc8bce8",
+      "len": 4,
+      "old": "12009000",
+      "new": "12009c00"
+    }
+  ],
+  "libs": {
+    "apply": {
+      "file": "libJit_fx30_zpd_apply.so",
+      "bytes": 16592,
+      "sha256": "d51f0de2a59b4abe6c05bd7e4ba4462066180d7c95a462f373d5efc963133a28"
+    },
+    "putback": {
+      "file": "libJit_fx30_zpd_putback.so",
+      "bytes": 16592,
+      "sha256": "f3ce25123133b2c64c90101f94754b5419b62018c736f5d8d79d694e25a45780"
+    }
+  }
+}

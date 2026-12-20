@@ -130,7 +130,8 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "apply57-vol": ("K5", "KV43", "K19"), "putback57-vol": ("K20", "KV44", "K6"),
          "awbprio": ("AW16",), "awbprio-putback": ("AW17",),
          "awbprio-88": ("AE16",), "awbprio-88-putback": ("AE17",),
-         "lut-custom-keys": ("LK16",), "lut-custom-keys-putback": ("LK17",)}
+         "lut-custom-keys": ("LK16",), "lut-custom-keys-putback": ("LK17",),
+         "opengate-zpd-fix": ("ZP16",), "opengate-zpd-fix-putback": ("ZP17",)}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
@@ -138,12 +139,16 @@ IBISROLL = ("ibis-roll-lock", "ibis-roll-lock-putback")
 VOL_HSTYPE = ("vol-hstype", "vol-hstype-putback")
 AWBPRIO = ("awbprio", "awbprio-putback", "awbprio-88", "awbprio-88-putback")
 LUTCK = ("lut-custom-keys", "lut-custom-keys-putback")
-INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + VOL_HSTYPE + AWBPRIO + LUTCK        # steps that need only the identity lines of a saved check, not the open-gate sites stock
+ZPD_FIX = ("opengate-zpd-fix", "opengate-zpd-fix-putback")
+INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + VOL_HSTYPE + AWBPRIO + LUTCK + ZPD_FIX        # steps that need only the identity lines of a saved check, not the open-gate sites stock
 READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
-K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
+# --57 defaults to volatile KV43/KV44 (zero write to persistent 0x0155d630 / BKID 0x00030072, fx30#31).
+# Pass --legacy-nvram-k16 only if you explicitly want the legacy persistent K16/K17 path.
+K57 = {"L5": "K5", "L16": "KV43", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "KV44", "L6": "K6"}
+K57_LEGACY = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}
 # putback: a put back that wrote nothing because another variant or state is in memory is followed by the others' put back, in this order
-OTHER_PUTBACK = {"L6": ("B6", "K6"), "B6": ("L6", "K6"), "K6": ("L6", "B6"), "L20": ("K20",), "K20": ("L20",), "L17": ("K17",), "K17": ("L17",)}
+OTHER_PUTBACK = {"L6": ("B6", "K6"), "B6": ("L6", "K6"), "K6": ("L6", "B6"), "L20": ("K20",), "K20": ("L20",), "L17": ("KV44", "K17"), "KV44": ("K17", "L17"), "K17": ("KV44", "L17")}
 RUNNER = HERE / "fx30_run.py"
 LISTER = HERE.parent / "CT1_usb_first_contact" / "ct1_stage2_service.py"
 STILL = "a still-image mode (press MODE, choose Program Auto, Aperture Priority, Shutter Priority or Manual Exposure with the control wheel, press its centre)"
@@ -419,15 +424,19 @@ def main():
     ap.add_argument("--no-movie-session", action="store_true", help="without the closing read-only session: the default since 2026-11-29 (kept for old launchers)")
     ap.add_argument("--no-meta", action="store_true", help="with apply: the encoder step without the MP4 header heights (N19); the headers keep saying 3840x2160")
     ap.add_argument("--variant-b", action="store_true", help="with apply or putback: the sensor step's variant B (B5 / B6: first phase-detect row 145, read-out length 2020)")
-    ap.add_argument("--57", dest="k57", action="store_true", help="with apply or putback: the 5.7K state (K5, K16, K19 / M19: a real 5760x3840 file, 300 Mbps, no B pictures). NOT RUN ON ANY FX30")
+    ap.add_argument("--57", dest="k57", action="store_true", help="with apply or putback: the 5.7K state, defaulting to volatile KV43/KV44 (zero NVRAM BKID 0x00030072 write; OFFLINE-EMULATED ONLY). Pass --legacy-nvram-k16 only for legacy persistent K16/K17.")
+    ap.add_argument("--legacy-nvram-k16", action="store_true", help="with --57: use legacy persistent K16/K17 (writes 0x0155d630=3 -> NVRAM BKID 0x00030072; breaks HD 240 fps until K17 putback, see fx30#31)")
     ap.add_argument("--ddxbase", action="store_true", help="with apply or putback: also apply/put back ddxbase_fx30_v1 open-gate dead/hot-pixel fix (E15/D16/E16 or E17/D17; OFFLINE-EMULATED ONLY, NOT YET RUN ON A PHYSICAL FX30)")
     ap.add_argument("--ibis-roll-lock", action="store_true", help="with apply/putback/screen/screen-putback: also lock IBIS Roll axis (4-axis Pitch/Yaw/X/Y only, I16/I17; OFFLINE-EMULATED ONLY, NOT YET RUN ON PHYSICAL HARDWARE)")
+    ap.add_argument("--zpd-fix", action="store_true", help="with apply/putback/apply57-vol/putback57-vol: also apply/put back opengate_zpd_fix_fx30_v1 (ZP16/ZP17, 7 words in cpapp-b.bin; OFFLINE-EMULATED ONLY)")
     a = ap.parse_args()
     if a.movie_check and a.no_movie_session:
         raise SystemExit("--movie-check and --no-movie-session say opposite things. Nothing was sent.")
     steps = STEPS[a.what]
     if a.k57 and (a.what not in ("apply", "putback") or a.variant_b):
         raise SystemExit("--57 goes with apply or putback, and not with --variant-b. Nothing was sent.")
+    if a.legacy_nvram_k16 and not a.k57:
+        raise SystemExit("--legacy-nvram-k16 goes with --57. Nothing was sent.")
     if a.variant_b and a.what not in ("apply", "putback"):
         raise SystemExit("--variant-b goes with apply or putback (after a normal apply use switch-to-b). Nothing was sent.")
     if a.variant_b:
@@ -439,14 +448,18 @@ def main():
     if a.no_meta:
         steps = tuple({"L19": "N19", "K19": "M19"}.get(k, k) for k in steps)
     if a.k57:
-        steps = tuple(K57.get(k, k) for k in steps)
+        steps = tuple((K57_LEGACY if a.legacy_nvram_k16 else K57).get(k, k) for k in steps)
     if a.ddxbase and a.what not in ("apply", "putback", "apply57-vol", "putback57-vol"):
         raise SystemExit("--ddxbase goes with apply, putback, apply57-vol, or putback57-vol (or run ddxbase / ddxbase-putback / ddxbase-check standalone). Nothing was sent.")
     if a.ibis_roll_lock and a.what not in ("apply", "putback", "apply57-vol", "putback57-vol", "screen", "screen-putback"):
         raise SystemExit("--ibis-roll-lock goes with apply, putback, apply57-vol, putback57-vol, screen, or screen-putback (or run ibis-roll-lock / ibis-roll-lock-putback standalone). Nothing was sent.")
+    if a.zpd_fix and a.what not in ("apply", "putback", "apply57-vol", "putback57-vol"):
+        raise SystemExit("--zpd-fix goes with apply, putback, apply57-vol, or putback57-vol (or run opengate-zpd-fix / opengate-zpd-fix-putback standalone). Nothing was sent.")
     with_screen = not a.no_screen
     if a.what in ("apply", "putback", "apply57-vol", "putback57-vol") and with_screen:
         steps = steps + STEPS["screen"] if a.what in ("apply", "apply57-vol") else STEPS["screen-putback"] + steps
+    if a.zpd_fix:
+        steps = steps + STEPS["opengate-zpd-fix"] if a.what in ("apply", "apply57-vol") else STEPS["opengate-zpd-fix-putback"] + steps
     if a.ddxbase:
         steps = steps + STEPS["ddxbase"] if a.what in ("apply", "apply57-vol") else STEPS["ddxbase-putback"] + steps
     if a.ibis_roll_lock:
@@ -561,11 +574,19 @@ def main():
         say("  awbprio = erlla-97 (-1/0/97, Erlla M10 custom tuning); awbprio-88 = fx2-stock-88 (-1/0/88, official ILME-FX2 1.01 BK4 factory values).")
         say("  No guarantee of improved white balance in every scene. A cold boot (battery out for 10 s) or putback returns to stock.")
         say("Before you go on: a charged battery and %s." % STILL)
-    elif a.what in ("apply57-vol", "putback57-vol"):
+    elif a.what in ZPD_FIX:
+        say("OpenGate ZpdController SensorIF height fix (%s, opengate_zpd_fix_fx30_v1): OFFLINE-EMULATED ONLY — not yet tested on physical hardware." % a.what)
+        say("  7 words (28 B) in cpapp-b.bin (0xc8b740 / 0xc8b9b0 / 0xc8bc20); fixes Still->Movie pink/black bottom band on open gate.")
+        say("  A cold boot (battery out for 10 seconds) or opengate-zpd-fix-putback returns the camera to stock.")
+        say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what in ("apply57-vol", "putback57-vol") or (a.k57 and not a.legacy_nvram_k16):
         say("5.7K volatile open gate (KV43/KV44): OFFLINE-EMULATED ONLY — not yet tested on physical hardware.")
         say("  Uses volatile Movie-only HsTypeToIndex instead of writing 0x0155d630 / BKID 0x00030072 (Still and S&Q HD 240 fps remain stock).")
         say("  A cold boot (battery out for 10 seconds) or putback57-vol returns the camera to stock.")
         say("Before you go on: a charged battery and %s." % STILL)
+    elif a.k57 and a.legacy_nvram_k16:
+        say("WARNING (--legacy-nvram-k16, fx30#31): K16 writes 0x0155d630=3 into non-volatile BKID 0x00030072 (CamShadow NVRAM),")
+        say("  which survives a battery pull and breaks HD 240 fps until K17 putback is run! Prefer default volatile KV43.")
     elif a.what in ("playback", "playback-putback"):
         say("The playback step is NEW and has NOT RUN ON ANY CAMERA. It changes four instructions of av-cam.bin (the kernel's AV code) and one")
         say("  word of its decode table. Its library checks the whole code page against the firmware file, reads the processors' cache type,")

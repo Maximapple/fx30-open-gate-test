@@ -155,11 +155,16 @@ WRITE_STEPS = {
              "put back awbprio88_fx30_v1 (OFFLINE-EMULATED ONLY)"),
     "LK16": ("libJit_fx30_lutck_apply.so", "541802483f77349e2dc9231e41245d25774033a159e4f8a52665be6678fd3de1", "apply lutck_fx30_v1 (Display LUT Switch 0x45a + Select LUT 0x16f; Still=0; OFFLINE-EMULATED ONLY)"),
     "LK17": ("libJit_fx30_lutck_putback.so", "4b1b6b0539222f54498ddcdba6e0d5db9498eb25f2a85edd82da916a1136b926", "put back lutck_fx30_v1 (restore stock Custom Key LUT flags; OFFLINE-EMULATED ONLY)"),
+    # ZP16 / ZP17: OpenGate ZpdController SensorIF height fix (opengate_zpd_fix_fx30_v1; 7 u32 = 28 B in cpapp-b.bin; OFFLINE-EMULATED ONLY).
+    "ZP16": ("libJit_fx30_zpd_apply.so", "d51f0de2a59b4abe6c05bd7e4ba4462066180d7c95a462f373d5efc963133a28",
+             "apply opengate_zpd_fix_fx30_v1 (ZpdController SensorIF height fix: 7 words in cpapp-b.bin; OFFLINE-EMULATED ONLY)"),
+    "ZP17": ("libJit_fx30_zpd_putback.so", "f3ce25123133b2c64c90101f94754b5419b62018c736f5d8d79d694e25a45780",
+             "put back opengate_zpd_fix_fx30_v1 (restore stock ZpdController SensorIF words; OFFLINE-EMULATED ONLY)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
 LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800}[k[0]] + int(k[1:])
                for k in WRITE_STEPS if k[1:].isdigit()})
-LEVELS.update({"VH41": 6041, "VH42": 6042, "KV43": 6143, "KV44": 6144, "AW16": 7116, "AW17": 7117, "AE16": 7216, "AE17": 7217, "LK16": 7416, "LK17": 7417})
+LEVELS.update({"VH41": 6041, "VH42": 6042, "KV43": 6143, "KV44": 6144, "AW16": 7116, "AW17": 7117, "AE16": 7216, "AE17": 7217, "LK16": 7416, "LK17": 7417, "ZP16": 7516, "ZP17": 7517})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's

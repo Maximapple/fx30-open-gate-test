@@ -1,0 +1,74 @@
+{
+  "about": "Sony's ILME-FX30 6.01 update (build fx30_601): the files fx30_collect.py reads (read-only allowlist).",
+  "build": "fx30_601",
+  "version_txt": "31182_15.2025122501",
+  "version_txt_hex": "33313138325f31352e32303235313232353031",
+  "files": [
+    {
+      "camera": "../../version.txt",
+      "size": 19,
+      "sha256": "10e0a3e8b0bf584ccec8197ddf4c715ddb845b017e10c6c7280284e4dda90a40",
+      "what": "the root file system's build stamp"
+    },
+    {
+      "camera": "../../usr/share/pmbp/DeviceInfo.xml",
+      "size": 517,
+      "sha256": "e44713178fad970870ead845c93abdfcf150c418de11b306da91f2d09d67c1b7",
+      "what": "the known-answer file"
+    },
+    {
+      "camera": "../../cp/tomco.txt",
+      "size": 710,
+      "sha256": "42f1785422bce152dbb21c4e82f42dd4b053a1729c7694e54b7cc9f118592722",
+      "what": "coprocessor partition settings"
+    },
+    {
+      "camera": "../../cp/DmmCfg.bin",
+      "size": 43904,
+      "sha256": "7f89a964a49ce58eafea7059b2e70bf5864987fa58f526a7849db47789d2d9dc",
+      "what": "the memory manager's configuration"
+    },
+    {
+      "camera": "../../usr/lib/libsencore.so",
+      "size": 381424,
+      "sha256": "9f99fcda88a753508a6806a679e43f3cd7cb9dbe392722920957d53ac9186d0c",
+      "what": "the service library every helper library calls"
+    },
+    {
+      "camera": "../../usr/lib/libmpr.so",
+      "size": 3517008,
+      "sha256": "2ba4e927c2f9eef19802c46adbce8de3902536af300a9827b22356658924e9ce",
+      "what": "the MP4 writer and encoder requests (differs on Apr 2026 factory 6.01, fx30#47)"
+    },
+    {
+      "camera": "../../system/vmlinux.bin",
+      "size": 6610952,
+      "sha256": "6c47049aff99bac2fcab2f43566a5ea26321b153d7e123bdc414e43a773d184c",
+      "what": "the kernel"
+    },
+    {
+      "camera": "../../system/initrd.img",
+      "size": 5218304,
+      "sha256": "05d2775f06af8f1283e88f20d20ac80d8c8ddb4f785d4e6616360ee0cf547780",
+      "what": "the kernel's initial RAM disk"
+    },
+    {
+      "camera": "../../system/av-cam.bin",
+      "size": 13338064,
+      "sha256": "35a17d2db0131a1c2a83f29a11722b69924ea70eae801ff69d343cecddded8a3",
+      "what": "the encoder tables"
+    },
+    {
+      "camera": "../../cp/cpapp-b.bin",
+      "size": 17220776,
+      "sha256": "2877ba56332e9157bfea7610b2ac8561e6edfbea9c26ff8bafa0531f8fe3a247",
+      "what": "the coprocessor program"
+    },
+    {
+      "camera": "../../usr/lib/appFw.so",
+      "size": 79032104,
+      "sha256": "72d9136ff0ace1a10220f3da354fb61b1b8aa61236b62f5a42d5cbe4afb24883",
+      "what": "the camera application"
+    }
+  ]
+}
