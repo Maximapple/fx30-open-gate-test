@@ -360,8 +360,8 @@
   },
   "W42": {
    "file": "libJit_fx30_W42.so",
-   "sha256": "dc4418ea0c562ac3c5497c16fbeefee5e6fdf0da526f6db75d6aaf95b9b3070a",
-   "size": 20984,
+   "sha256": "4cf8981e0961341effd44f9fbebcec2503b2c302767f021be49dcd87e3e991d8",
+   "size": 22432,
    "what": "read-only: status of the start-up loader (what is installed, RAM staging, helper log & reports)"
   },
   "W50": {

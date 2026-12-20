@@ -161,7 +161,7 @@ LOADER_STEPS = {
     "W30": ("sdboot/libJit_fx30_W30.so", "63e49c31b918e556c0cb47970b402192e09cc79924910c7cb55631c882c113c1", "RAM only: start the start-up loader's helper once, now, from the RAM copy (the chosen plan); no flash is written"),
     "W40": ("sdboot/libJit_fx30_W40.so", "fa61cca3c8a7be98e419d5ff45076ef5e1ecb4bd5c85109ac85f19fbdc22fd35", "FLASH: install the start-up loader (copies its checked files to /etc/fx30boot and writes /etc/ld.so.preload)"),
     "W41": ("sdboot/libJit_fx30_W41.so", "dd69de47be78cc2e430d07200603eeaeb85c18830ccb6b311f5dda07842f0381", "FLASH: uninstall the start-up loader (removes /etc/ld.so.preload first, then /etc/fx30boot and RAM marks)"),
-    "W42": ("sdboot/libJit_fx30_W42.so", "dc4418ea0c562ac3c5497c16fbeefee5e6fdf0da526f6db75d6aaf95b9b3070a", "read-only: status of the start-up loader (what is installed, RAM staging, helper log & reports)"),
+    "W42": ("sdboot/libJit_fx30_W42.so", "4cf8981e0961341effd44f9fbebcec2503b2c302767f021be49dcd87e3e991d8", "read-only: status of the start-up loader (what is installed, RAM staging, helper log & reports)"),
     "W50": ("sdboot/libJit_fx30_W50.so", "40dd130d54ac1b2394dac5dfc301fd79371b09123b808cb851230cd447d9b990", "RAM only: choose the helper's plan for W30: check (read-only X61 from outside im.elf)"),
     "W51": ("sdboot/libJit_fx30_W51.so", "7740b15d858c1248debf29403e4db609ababe14f95a7d9f582765e076e8591c0", "RAM only: choose the helper's plan for W30: og2560 (3840x2560 open gate 24p/25p/30p NTSC/PAL)"),
     "W52": ("sdboot/libJit_fx30_W52.so", "d95d56a29cc4a52568f6f3cac9596690c073b610cb54cb3b02a9a368dc53e745", "RAM only: choose the helper's plan for W30: og2560nometa (3840x2560 without MP4 headers)"),
