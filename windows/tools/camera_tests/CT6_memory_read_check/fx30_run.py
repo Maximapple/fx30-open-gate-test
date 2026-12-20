@@ -186,11 +186,14 @@ WRITE_STEPS = {
     "HF17": ("libJit_fx30_hfr_cp_putback.so", "35ee5a0a0173c990060a8bf95f45e397a5c48f747a850fd0e13efef4dd16843f", "put back hfr_cp_fx30_v1 (restore stock CP HFR hooks & cave; OFFLINE-EMULATED ONLY)"),
     "HM16": ("libJit_fx30_hfr_mpr_apply.so", "fef7989265e37eea48c11db36f40db03b918e068011b75f21006e2dc7955ed95", "apply hfr_mpr_fx30_v1 (HFR fallback libmpr.so 400/400 B cave @ 0x6eb10; DT_NEEDED=[]; OFFLINE-EMULATED ONLY)"),
     "HM17": ("libJit_fx30_hfr_mpr_putback.so", "046079cc268a6d235fd3996969aaebcdf47d13825dda32c94dcd2129cf853050", "put back hfr_mpr_fx30_v1 (restore stock libmpr.so HFR hooks & cave; OFFLINE-EMULATED ONLY)"),
+    # RT16/RT17: og-remaintime-300m (ILME-FX30 6.01 libmpr.so, 100 B cave @ 0x2e195c + 1 bl @ 0x12a1f4, DT_NEEDED=[]; never pair w/ --rate100; OFFLINE-EMULATED ONLY).
+    "RT16": ("libJit_fx30_rt300_apply.so", "885f2a8a1e0ad3126f4d575372d06d8154628a94efb98e930af48d4e1501c12a", "apply og_rt300_fx30_v1 (ILME-FX30 6.01: CalcRecordableTime 300 Mbps fix; ogfile57r300m1 v4/v3; never pair w/ --rate100; OFFLINE-EMULATED ONLY)"),
+    "RT17": ("libJit_fx30_rt300_putback.so", "9f54b3a828774b6109c313d33f99659b5a3995baae22e87fb1fd947074ee73b7", "put back og_rt300_fx30_v1 (ILME-FX30 6.01: restore stock CalcRecordableTime call in libmpr.so; OFFLINE-EMULATED ONLY)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
 LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800}[k[0]] + int(k[1:])
                for k in WRITE_STEPS if k[1:].isdigit()})
-LEVELS.update({"VH41": 6041, "VH42": 6042, "KV43": 6143, "KV44": 6144, "AW16": 7116, "AW17": 7117, "AE16": 7216, "AE17": 7217, "LK16": 7416, "LK17": 7417, "ZP16": 7516, "ZP17": 7517, "HD16": 7616, "HD17": 7617, "VD16": 7816, "VD17": 7817, "DC16": 8216, "DC17": 8217, "DP16": 8316, "DP17": 8317, "VN16": 8416, "VN17": 8417, "HF16": 8716, "HF17": 8717, "HM16": 8726, "HM17": 8727})
+LEVELS.update({"VH41": 6041, "VH42": 6042, "KV43": 6143, "KV44": 6144, "AW16": 7116, "AW17": 7117, "AE16": 7216, "AE17": 7217, "LK16": 7416, "LK17": 7417, "ZP16": 7516, "ZP17": 7517, "HD16": 7616, "HD17": 7617, "VD16": 7816, "VD17": 7817, "DC16": 8216, "DC17": 8217, "DP16": 8316, "DP17": 8317, "VN16": 8416, "VN17": 8417, "RT16": 8516, "RT17": 8517, "HF16": 8716, "HF17": 8717, "HM16": 8726, "HM17": 8727})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's
@@ -234,7 +237,7 @@ def write_result(data):
                "NOT DONE (everything put back)" if pick("NOT DONE: ") else "NOTHING WRITTEN" if any("nothing is written" in ln for ln in lines) else "UNKNOWN")
     problems, notes = split_problems(lines)
     variant = pick("the stored records are the ")
-    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "header_ok": lines[0].startswith("readcheck 1 level %s" % (LEVELS[WHICH] if WHICH in ("DC16", "DC17", "DP16", "DP17", "VN16", "VN17", "HF16", "HF17", "HM16", "HM17") else re.sub(r"^[A-Z]+", "", WHICH))),
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "header_ok": lines[0].startswith("readcheck 1 level %s" % (LEVELS[WHICH] if WHICH in ("DC16", "DC17", "DP16", "DP17", "VN16", "VN17", "RT16", "RT17", "HF16", "HF17", "HM16", "HM17") else re.sub(r"^[A-Z]+", "", WHICH))),
             "euid": "see the result", "sections": [ln for ln in lines if ln.startswith("== ")], "problems": len(problems),
             "complete": any(ln.startswith("== done") for ln in lines[-3:]),
             "s3": {"step": WHICH, "what": WRITE_STEPS[WHICH][2], "outcome": outcome, "ok": outcome in ("DONE", "NOTHING TO DO", "READY", "APPLIED"),
@@ -516,7 +519,7 @@ def run_helper(data):
         last = ("== level 15 verdict: READY: all guards and sites stock (canned)" if WHICH == "E15"
                 else "== level 18 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH in ("F18", "V18")
                 else "DONE: every site holds the target bytes (canned)")
-        lvl_num = str(LEVELS[WHICH]) if WHICH in ("DC16", "DC17", "DP16", "DP17", "VN16", "VN17", "HF16", "HF17", "HM16", "HM17") else re.sub(r"^[A-Z]+", "", WHICH)
+        lvl_num = str(LEVELS[WHICH]) if WHICH in ("DC16", "DC17", "DP16", "DP17", "VN16", "VN17", "RT16", "RT17", "HF16", "HF17", "HM16", "HM17") else re.sub(r"^[A-Z]+", "", WHICH)
         text = "readcheck 1 level %s\neuid 0\n== level %s\n%s\n== done, bytes written before this line: 0\n" % (lvl_num, lvl_num, last)
         return text.encode(), "canned"
     try:

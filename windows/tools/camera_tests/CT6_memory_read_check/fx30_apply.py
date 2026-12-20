@@ -138,6 +138,7 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "lcd-display-cal": ("DC16",), "lcd-display-cal-putback": ("DC17",),
          "desqueeze-photo-protect": ("DP16",), "desqueeze-photo-protect-putback": ("DP17",),
          "video-nr-off": ("VN16",), "video-nr-off-putback": ("VN17",),
+         "og-remaintime-300m": ("RT16",), "og-remaintime-300m-putback": ("RT17",),
          "hfr-fallback": ("HF16", "HM16"), "hfr-fallback-putback": ("HM17", "HF17")}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
@@ -149,7 +150,7 @@ LUTCK = ("lut-custom-keys", "lut-custom-keys-putback")
 ZPD_FIX = ("opengate-zpd-fix", "opengate-zpd-fix-putback")
 HD1080 = ("oversampled-1080p60", "oversampled-1080p60-putback")
 VDSQ_PROTO = ("vdsq-proto", "vdsq-proto-putback")
-W24A = ("lcd-display-cal", "lcd-display-cal-putback", "desqueeze-photo-protect", "desqueeze-photo-protect-putback", "video-nr-off", "video-nr-off-putback", "hfr-fallback", "hfr-fallback-putback")
+W24A = ("lcd-display-cal", "lcd-display-cal-putback", "desqueeze-photo-protect", "desqueeze-photo-protect-putback", "video-nr-off", "video-nr-off-putback", "og-remaintime-300m", "og-remaintime-300m-putback", "hfr-fallback", "hfr-fallback-putback")
 INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + VOL_HSTYPE + AWBPRIO + LUTCK + ZPD_FIX + HD1080 + VDSQ_PROTO + W24A        # steps that need only the identity lines of a saved check, not the open-gate sites stock
 READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
@@ -475,7 +476,7 @@ def main():
     if a.ibis_roll_lock:
         steps = steps + STEPS["ibis-roll-lock"] if a.what in ("apply", "apply57-vol", "screen") else STEPS["ibis-roll-lock-putback"] + steps
     switching = a.what in ("switch-to-b", "switch-to-a")
-    applying = a.what in ("apply", "apply57-vol", "screen", "playback", "ddxbase", "ibis-roll-lock", "vol-hstype", "lcd-display-cal", "desqueeze-photo-protect", "video-nr-off", "hfr-fallback") or switching
+    applying = a.what in ("apply", "apply57-vol", "screen", "playback", "ddxbase", "ibis-roll-lock", "vol-hstype", "lcd-display-cal", "desqueeze-photo-protect", "video-nr-off", "og-remaintime-300m", "hfr-fallback") or switching
     closing = a.what in ("apply", "apply57-vol", "screen") or switching   # the closing read-only session in Movie: after the open-gate, screen or switch steps
     extra = [x for k in steps if a.what == "putback" for x in OTHER_PUTBACK.get(k, ())]
     for k in list(steps) + extra:                    # every library must be the pinned one before anything starts
