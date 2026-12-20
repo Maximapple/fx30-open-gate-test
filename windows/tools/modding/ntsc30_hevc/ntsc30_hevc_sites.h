@@ -1,0 +1,33 @@
+/* Generated for ntsc30_hevc_fx30_v1 (ILME-FX30 6.01). */
+#define DESIGN_NAME "ntsc30_hevc_fx30_v1"
+#define MODEL_NAME  "ILME-FX30"
+#define FW_VERSION  "6.01"
+
+#define RD_FUNC_OFF 0x2e7159cUL
+#define RD_FUNC_LEN 0x1a6cUL
+#define S_FUNC_OFF  0x2e6b004UL
+#define S_FUNC_LEN  0x299cUL
+#define MAX_FUNC_LEN 0x299cUL
+
+static const u8 RD_FUNC_SHA[32] = {142,209,212,96,188,73,234,177,27,183,240,135,198,44,49,243,83,197,130,221,119,111,63,3,237,177,23,176,131,236,0,177};
+static const u8 S_FUNC_SHA[32]  = {138,96,175,110,84,195,63,134,27,79,8,249,9,156,113,224,144,237,156,8,2,100,217,74,52,60,31,61,40,44,237,15};
+
+#define RD_420_BR_OFF  0x2e71cd4UL
+#define RD_420_BR_OLD  0x34000360U
+#define RD_420_BR_NEW  0x34ffff60U
+
+#define RD_422_BR_OFF  0x2e71cdcUL
+#define RD_422_BR_OLD  0x54000480U
+#define RD_422_BR_NEW  0x54ffff60U
+
+#define S_420_MOV_OFF  0x2e6b630UL
+#define S_420_MOV_OLD  0xb900027fU
+#define S_420_MOV_NEW  0x528000a0U
+
+#define S_420_B_OFF    0x2e6b634UL
+#define S_420_B_OLD    0x17fffff5U
+#define S_420_B_NEW    0x17fffff4U
+
+#define S_422_MOV_OFF  0x2e6b600UL
+#define S_422_MOV_OLD  0x52800040U
+#define S_422_MOV_NEW  0x528000e0U
