@@ -140,9 +140,9 @@ WRITE_STEPS = {
 # W40 installs on flash (/etc/fx30boot and /etc/ld.so.preload), W41 uninstalls, W58/W59 toggle /etc/fx30boot/off.
 # Any step in LOADER_FLASH can write flash and requires --writes-flash besides --writes-memory.
 LOADER_STEPS = {
-    "W1": ("sdboot/libJit_fx30_W1.so", "1cf1bcad2447d779001d0a202ef2bad1a7ccbe36903e8cea8ff0624ec17a5e35", "RAM only: bring fx30boot_helper (30288 bytes) of the start-up loader to the camera's RAM disk"),
+    "W1": ("sdboot/libJit_fx30_W1.so", "a8b48cccba984fa2b06356e93b0d5694795ce1662fa3d73659edd4f6569641d5", "RAM only: bring fx30boot_helper (31192 bytes) of the start-up loader to the camera's RAM disk"),
     "W2": ("sdboot/libJit_fx30_W2.so", "a92ad0c00cf6eba71187f03aec4dd624c1ed7f1c986aa9e4724e17d314388c70", "RAM only: bring fx30boot_cp.so (6064 bytes) of the start-up loader to the camera's RAM disk"),
-    "W3": ("sdboot/libJit_fx30_W3.so", "faae782d658e9b1c6cb7784823f22d30ccf1794c97ad46269fb50da59eed1bc2", "RAM only: bring fx30boot_hook.so (7608 bytes) of the start-up loader to the camera's RAM disk"),
+    "W3": ("sdboot/libJit_fx30_W3.so", "3cc7ab473eb72177aa8a2dbe1898518be15402fc17cae43954f079d1ae533ea6", "RAM only: bring fx30boot_hook.so (7608 bytes) of the start-up loader to the camera's RAM disk"),
     "W4": ("sdboot/libJit_fx30_W4.so", "b84e5c40aaa669bd557a6e477eba20251b0a8f3bca88a16c963a9c46fde170cc", "RAM only: bring libJit_fx30_X61.so (62824 bytes, piece 1 of 2) of the start-up loader to the camera's RAM disk"),
     "W5": ("sdboot/libJit_fx30_W5.so", "50f3103735c0da194e9a6fea855fd7eeab3ac4953f8659d166021ea25c0478b6", "RAM only: bring libJit_fx30_X61.so (62824 bytes, piece 2 of 2) of the start-up loader to the camera's RAM disk"),
     "W6": ("sdboot/libJit_fx30_W6.so", "d0d5c8aa90ddb940f6375a24ec31e6f183e45a061ed62c0b9c61ffb44f45d967", "RAM only: bring libJit_fx30_X60.so (26840 bytes) of the start-up loader to the camera's RAM disk"),
@@ -158,10 +158,10 @@ LOADER_STEPS = {
     "W16": ("sdboot/libJit_fx30_W16.so", "6ac590ecf61a62a9bc52c991359b2c3b77b026361d453ea2af45d0f5549e416e", "RAM only: bring libJit_fx30_B5.so (36136 bytes) of the start-up loader to the camera's RAM disk"),
     "W17": ("sdboot/libJit_fx30_W17.so", "c05bcde0c78aa70eac276a9d2227ac9f57428353bdb575a15dfac14cbe0cfd54", "RAM only: bring libJit_fx30_K5.so (36136 bytes) of the start-up loader to the camera's RAM disk"),
     "W18": ("sdboot/libJit_fx30_W18.so", "df9af336cb8376a31015042db50b97c97d12adb702308e1a9b7fc51d642ac081", "RAM only: bring libJit_fx30_K16.so (16824 bytes) of the start-up loader to the camera's RAM disk"),
-    "W30": ("sdboot/libJit_fx30_W30.so", "cf7277fc3d4f96b8a16e425f5f14593eee1cca4e717d60179bf6a6bb5b6b7978", "RAM only: start the start-up loader's helper once, now, from the RAM copy (the chosen plan); no flash is written"),
-    "W40": ("sdboot/libJit_fx30_W40.so", "f93d7725ba446b645f3efa8242425c137dae5704862c0a1cbfedb936ae5d2a89", "FLASH: install the start-up loader (copies its checked files to /etc/fx30boot and writes /etc/ld.so.preload)"),
+    "W30": ("sdboot/libJit_fx30_W30.so", "63e49c31b918e556c0cb47970b402192e09cc79924910c7cb55631c882c113c1", "RAM only: start the start-up loader's helper once, now, from the RAM copy (the chosen plan); no flash is written"),
+    "W40": ("sdboot/libJit_fx30_W40.so", "fa61cca3c8a7be98e419d5ff45076ef5e1ecb4bd5c85109ac85f19fbdc22fd35", "FLASH: install the start-up loader (copies its checked files to /etc/fx30boot and writes /etc/ld.so.preload)"),
     "W41": ("sdboot/libJit_fx30_W41.so", "dd69de47be78cc2e430d07200603eeaeb85c18830ccb6b311f5dda07842f0381", "FLASH: uninstall the start-up loader (removes /etc/ld.so.preload first, then /etc/fx30boot and RAM marks)"),
-    "W42": ("sdboot/libJit_fx30_W42.so", "239584d68b61b0b1dba7697ea58ac17b77c69938c5d111b116ae976b2b6b00ec", "read-only: status of the start-up loader (what is installed, RAM staging, helper log & reports)"),
+    "W42": ("sdboot/libJit_fx30_W42.so", "dc4418ea0c562ac3c5497c16fbeefee5e6fdf0da526f6db75d6aaf95b9b3070a", "read-only: status of the start-up loader (what is installed, RAM staging, helper log & reports)"),
     "W50": ("sdboot/libJit_fx30_W50.so", "40dd130d54ac1b2394dac5dfc301fd79371b09123b808cb851230cd447d9b990", "RAM only: choose the helper's plan for W30: check (read-only X61 from outside im.elf)"),
     "W51": ("sdboot/libJit_fx30_W51.so", "7740b15d858c1248debf29403e4db609ababe14f95a7d9f582765e076e8591c0", "RAM only: choose the helper's plan for W30: og2560 (3840x2560 open gate 24p/25p/30p NTSC/PAL)"),
     "W52": ("sdboot/libJit_fx30_W52.so", "d95d56a29cc4a52568f6f3cac9596690c073b610cb54cb3b02a9a368dc53e745", "RAM only: choose the helper's plan for W30: og2560nometa (3840x2560 without MP4 headers)"),

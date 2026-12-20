@@ -115,15 +115,15 @@
  },
  "files": {
   "fx30boot_helper": {
-   "sha256": "0124ea1fd29b0392969f354588fffe2cc22ae0b769e9ae41f86812e295911abd",
-   "size": 30288
+   "sha256": "ef790cbe7ee72a917ff41c84d76ec1d38ce753fb3061dbd05ec78d26588a96b0",
+   "size": 31192
   },
   "fx30boot_cp.so": {
    "sha256": "226c056482f66eb8bcdf5fe612d8f131a538bace013803b20f40eda3e8efcb81",
    "size": 6064
   },
   "fx30boot_hook.so": {
-   "sha256": "970bedbd1b5456ffdf3906a0275518ad4937e345a7498e118ab789c73a667955",
+   "sha256": "2c321c40d8ebfb92fbdee8c0693d4d565b81fb724dd3dadabb8638bb39e4630b",
    "size": 7608
   },
   "libJit_fx30_X61.so": {
@@ -234,9 +234,9 @@
   },
   "W1": {
    "file": "libJit_fx30_W1.so",
-   "sha256": "1cf1bcad2447d779001d0a202ef2bad1a7ccbe36903e8cea8ff0624ec17a5e35",
-   "size": 37128,
-   "what": "RAM only: bring fx30boot_helper (30288 bytes) of the start-up loader to the camera's RAM disk"
+   "sha256": "a8b48cccba984fa2b06356e93b0d5694795ce1662fa3d73659edd4f6569641d5",
+   "size": 38104,
+   "what": "RAM only: bring fx30boot_helper (31192 bytes) of the start-up loader to the camera's RAM disk"
   },
   "W2": {
    "file": "libJit_fx30_W2.so",
@@ -246,7 +246,7 @@
   },
   "W3": {
    "file": "libJit_fx30_W3.so",
-   "sha256": "faae782d658e9b1c6cb7784823f22d30ccf1794c97ad46269fb50da59eed1bc2",
+   "sha256": "3cc7ab473eb72177aa8a2dbe1898518be15402fc17cae43954f079d1ae533ea6",
    "size": 14528,
    "what": "RAM only: bring fx30boot_hook.so (7608 bytes) of the start-up loader to the camera's RAM disk"
   },
@@ -342,13 +342,13 @@
   },
   "W30": {
    "file": "libJit_fx30_W30.so",
-   "sha256": "cf7277fc3d4f96b8a16e425f5f14593eee1cca4e717d60179bf6a6bb5b6b7978",
+   "sha256": "63e49c31b918e556c0cb47970b402192e09cc79924910c7cb55631c882c113c1",
    "size": 11752,
    "what": "RAM only: start the start-up loader's helper once, now, from the RAM copy (the chosen plan); no flash is written"
   },
   "W40": {
    "file": "libJit_fx30_W40.so",
-   "sha256": "f93d7725ba446b645f3efa8242425c137dae5704862c0a1cbfedb936ae5d2a89",
+   "sha256": "fa61cca3c8a7be98e419d5ff45076ef5e1ecb4bd5c85109ac85f19fbdc22fd35",
    "size": 14800,
    "what": "FLASH: install the start-up loader (copies its checked files to /etc/fx30boot and writes /etc/ld.so.preload)"
   },
@@ -360,7 +360,7 @@
   },
   "W42": {
    "file": "libJit_fx30_W42.so",
-   "sha256": "239584d68b61b0b1dba7697ea58ac17b77c69938c5d111b116ae976b2b6b00ec",
+   "sha256": "dc4418ea0c562ac3c5497c16fbeefee5e6fdf0da526f6db75d6aaf95b9b3070a",
    "size": 20984,
    "what": "read-only: status of the start-up loader (what is installed, RAM staging, helper log & reports)"
   },
