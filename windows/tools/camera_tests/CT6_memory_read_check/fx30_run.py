@@ -160,11 +160,22 @@ WRITE_STEPS = {
              "apply opengate_zpd_fix_fx30_v1 (ZpdController SensorIF height fix: 7 words in cpapp-b.bin; OFFLINE-EMULATED ONLY)"),
     "ZP17": ("libJit_fx30_zpd_putback.so", "f3ce25123133b2c64c90101f94754b5419b62018c736f5d8d79d694e25a45780",
              "put back opengate_zpd_fix_fx30_v1 (restore stock ZpdController SensorIF words; OFFLINE-EMULATED ONLY)"),
+    # HD16 / HD17: 6K->1080p oversampled HD video (oversampled_1080p60_fx30_v1; 13 guards/writes in cpapp-b.bin; FX30 PolyEval +0x40/+0x42; OFFLINE-EMULATED ONLY).
+    "HD16": ("libJit_fx30_hd1080_apply.so", "224720bb1db17d6acdf0f09e4657ab48a9a9a385dd5fc0f1142de38924728585",
+             "apply oversampled_1080p60_fx30_v1 (6K->1080p 24/25/30/50/60p + PSF slot B + SPC clamp +0x40/+0x42; OFFLINE-EMULATED ONLY)"),
+    "HD17": ("libJit_fx30_hd1080_putback.so", "92a0c0409716338abdd061977f26f743f4b22683bf84b6f42d292f862fcc522a",
+             "put back oversampled_1080p60_fx30_v1 (restore stock HD video routing and SPC; OFFLINE-EMULATED ONLY)"),
+    # VD16 / VD17: Vertical desqueeze prototype (fx30_vdsq_proto_v1; hook @ 0x1e2f10 -> 144 B cave 0xb79b00..0xb79b90; OFFLINE-EMULATED ONLY).
+    # Conflicts with lcd32dsq_fx30_v1 guard at 0x1e2f10..0x1e2f1f — do not stack without adapting lcd32dsq_fx30_v1.
+    "VD16": ("libJit_fx30_vdsq_apply.so", "ee15e7f7e50948417f59550d2804f40a6a0e01ebc182bbae14c3bc555b230a7f",
+             "apply fx30_vdsq_proto_v1 (vertical desqueeze prototype, 144 B cave 0xb79b00; conflicts w/ lcd32dsq_fx30_v1 @ 0x1e2f10; OFFLINE-EMULATED ONLY)"),
+    "VD17": ("libJit_fx30_vdsq_putback.so", "b4cbdc70a93bde2b3c0224bf6968df2a6987c433497b628fb646c15863439154",
+             "put back fx30_vdsq_proto_v1 (restore 0x1e2f10 hook and zero cave 0xb79b00..0xb79b90; OFFLINE-EMULATED ONLY)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
 LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800}[k[0]] + int(k[1:])
                for k in WRITE_STEPS if k[1:].isdigit()})
-LEVELS.update({"VH41": 6041, "VH42": 6042, "KV43": 6143, "KV44": 6144, "AW16": 7116, "AW17": 7117, "AE16": 7216, "AE17": 7217, "LK16": 7416, "LK17": 7417, "ZP16": 7516, "ZP17": 7517})
+LEVELS.update({"VH41": 6041, "VH42": 6042, "KV43": 6143, "KV44": 6144, "AW16": 7116, "AW17": 7117, "AE16": 7216, "AE17": 7217, "LK16": 7416, "LK17": 7417, "ZP16": 7516, "ZP17": 7517, "HD16": 7616, "HD17": 7617, "VD16": 7816, "VD17": 7817})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's

@@ -131,7 +131,9 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "awbprio": ("AW16",), "awbprio-putback": ("AW17",),
          "awbprio-88": ("AE16",), "awbprio-88-putback": ("AE17",),
          "lut-custom-keys": ("LK16",), "lut-custom-keys-putback": ("LK17",),
-         "opengate-zpd-fix": ("ZP16",), "opengate-zpd-fix-putback": ("ZP17",)}
+         "opengate-zpd-fix": ("ZP16",), "opengate-zpd-fix-putback": ("ZP17",),
+         "oversampled-1080p60": ("HD16",), "oversampled-1080p60-putback": ("HD17",),
+         "vdsq-proto": ("VD16",), "vdsq-proto-putback": ("VD17",)}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
@@ -140,7 +142,9 @@ VOL_HSTYPE = ("vol-hstype", "vol-hstype-putback")
 AWBPRIO = ("awbprio", "awbprio-putback", "awbprio-88", "awbprio-88-putback")
 LUTCK = ("lut-custom-keys", "lut-custom-keys-putback")
 ZPD_FIX = ("opengate-zpd-fix", "opengate-zpd-fix-putback")
-INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + VOL_HSTYPE + AWBPRIO + LUTCK + ZPD_FIX        # steps that need only the identity lines of a saved check, not the open-gate sites stock
+HD1080 = ("oversampled-1080p60", "oversampled-1080p60-putback")
+VDSQ_PROTO = ("vdsq-proto", "vdsq-proto-putback")
+INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + VOL_HSTYPE + AWBPRIO + LUTCK + ZPD_FIX + HD1080 + VDSQ_PROTO        # steps that need only the identity lines of a saved check, not the open-gate sites stock
 READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 # --57 defaults to volatile KV43/KV44 (zero write to persistent 0x0155d630 / BKID 0x00030072, fx30#31).
@@ -578,6 +582,17 @@ def main():
         say("OpenGate ZpdController SensorIF height fix (%s, opengate_zpd_fix_fx30_v1): OFFLINE-EMULATED ONLY — not yet tested on physical hardware." % a.what)
         say("  7 words (28 B) in cpapp-b.bin (0xc8b740 / 0xc8b9b0 / 0xc8bc20); fixes Still->Movie pink/black bottom band on open gate.")
         say("  A cold boot (battery out for 10 seconds) or opengate-zpd-fix-putback returns the camera to stock.")
+        say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what in HD1080:
+        say("6K->1080p oversampled HD video (%s, oversampled_1080p60_fx30_v1): OFFLINE-EMULATED ONLY — not yet tested on physical hardware." % a.what)
+        say("  13 guards/writes in cpapp-b.bin (FX30 PolyEval quirk: w_off=+0x40, h_off=+0x42, NOT +0x60/+0x62).")
+        say("  Incompatible with Open Gate L5/B5 (widens 0x0820). Cold boot (battery out 10 s) or oversampled-1080p60-putback returns to stock.")
+        say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what in VDSQ_PROTO:
+        say("Vertical desqueeze prototype (%s, fx30_vdsq_proto_v1): OFFLINE-EMULATED ONLY — not yet tested on physical hardware." % a.what)
+        say("  4 B hook @ 0x1e2f10 -> 144 B cave @ 0xb79b00..0xb79b90 in cpapp-b.bin (16:9 vertical factors; swap table for 3:2 OG).")
+        say("  CONFLICT: hooks 0x1e2f10 which lcd32dsq_fx30_v1 guards (0x1e2f10..0x1e2f1f) — do not stack directly.")
+        say("  Cold boot (battery out 10 s) or vdsq-proto-putback returns to stock.")
         say("Before you go on: a charged battery and %s." % STILL)
     elif a.what in ("apply57-vol", "putback57-vol") or (a.k57 and not a.legacy_nvram_k16):
         say("5.7K volatile open gate (KV43/KV44): OFFLINE-EMULATED ONLY — not yet tested on physical hardware.")
