@@ -143,11 +143,21 @@ WRITE_STEPS = {
              "apply volatile og57cp (4 .text words + 4 RAM table words; zero write to 0x0155d630 / BKID 0x00030072; OFFLINE-EMULATED ONLY)"),
     "KV44": ("libJit_fx30_og57cp_vol_putback.so", "023962da1d903a2ec8a392be7d7e83526d3b7b6841f2a1b151b5a3450c5bc573",
              "put back volatile og57cp (OFFLINE-EMULATED ONLY)"),
+    # AW16 / AW17 / AE16 / AE17: FX2-style AWB priority (volatile CP RX LDRB.W overrides, 3 aligned words, zero backup writes;
+    # OFFLINE-EMULATED ONLY — not yet tested on physical hardware).
+    "AW16": ("libJit_fx30_awb97a.so", "307edd68d50b0888ea36b2e2739d81f94e6ca765ee656a8f883e3553b315d4ec",
+             "apply awbprio97_fx30_v1 (FX2-style AWB priority erlla-97: -1/0/97, volatile CP RX override; zero backup writes; OFFLINE-EMULATED ONLY)"),
+    "AW17": ("libJit_fx30_awb97p.so", "b0c954723e76df077d8a123ec09602ec088428d84752c15aceb655d0112aeb12",
+             "put back awbprio97_fx30_v1 (OFFLINE-EMULATED ONLY)"),
+    "AE16": ("libJit_fx30_awb88a.so", "48078c969c6e30edd91b6aabcf15be16e1d3dc9f58d18ced7a9b082ec2c6935b",
+             "apply awbprio88_fx30_v1 (FX2-style AWB priority fx2-stock-88: -1/0/88, official ILME-FX2 1.01 BK4 stock; zero backup writes; OFFLINE-EMULATED ONLY)"),
+    "AE17": ("libJit_fx30_awb88p.so", "7da6efdfb604067902e2914c42a8d26183939f66882ef78762aaaf6c8935cb74",
+             "put back awbprio88_fx30_v1 (OFFLINE-EMULATED ONLY)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
 LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "P": 600, "B": 700, "F": 800, "V": 900, "K": 1000, "M": 1100, "D": 1200, "E": 1300, "I": 1800}[k[0]] + int(k[1:])
                for k in WRITE_STEPS if k[1:].isdigit()})
-LEVELS.update({"VH41": 6041, "VH42": 6042, "KV43": 6143, "KV44": 6144})
+LEVELS.update({"VH41": 6041, "VH42": 6042, "KV43": 6143, "KV44": 6144, "AW16": 7116, "AW17": 7117, "AE16": 7216, "AE17": 7217})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x880", "0x890", "0x8c0", "0x8d0")
 # Libraries this kit published before and no longer runs (kit v1, 2026-11-26). With PINS they are the files a run may delete from the camera's

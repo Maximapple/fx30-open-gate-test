@@ -1,0 +1,54 @@
+{
+  "design": "awbprio97_fx30_v1",
+  "build": "fx30_601",
+  "camera": "ILME-FX30, firmware 6.01",
+  "preset": "erlla-97",
+  "ambience": -1,
+  "standard": 0,
+  "white": 97,
+  "title": "FX2-style AWB priority (erlla-97: -1/0/97, volatile CP RX override, zero backup writes)",
+  "artifact_sha256": {
+    "cpapp-b.bin": "2877ba56332e9157bfea7610b2ac8561e6edfbea9c26ff8bafa0531f8fe3a247"
+  },
+  "volatile_ram_only": true,
+  "in_backup_block": false,
+  "guards": [
+    {
+      "addr": "0x241370",
+      "bytes": "bbf1020f"
+    },
+    {
+      "addr": "0x24137c",
+      "bytes": "323906e0"
+    },
+    {
+      "addr": "0x241384",
+      "bytes": "96f8"
+    },
+    {
+      "addr": "0x24138a",
+      "bytes": "00210023"
+    }
+  ],
+  "sites": [
+    {
+      "ram_address": "0x241374",
+      "len": 4,
+      "old": "09d196f8",
+      "new": "09d14ff0"
+    },
+    {
+      "ram_address": "0x241378",
+      "len": 4,
+      "old": "301996f8",
+      "new": "610196f8"
+    },
+    {
+      "ram_address": "0x241380",
+      "len": 4,
+      "old": "96f83119",
+      "new": "4ff0ff01"
+    }
+  ],
+  "status": "OFFLINE-EMULATED ONLY -- not yet tested on physical hardware"
+}

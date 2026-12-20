@@ -127,13 +127,16 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "ddxbase-check": ("E15",), "ddxbase": ("E15", "D16", "E16"), "ddxbase-putback": ("E17", "D17"),
          "ibis-roll-lock": ("I16",), "ibis-roll-lock-putback": ("I17",),
          "vol-hstype": ("VH41",), "vol-hstype-putback": ("VH42",),
-         "apply57-vol": ("K5", "KV43", "K19"), "putback57-vol": ("K20", "KV44", "K6")}
+         "apply57-vol": ("K5", "KV43", "K19"), "putback57-vol": ("K20", "KV44", "K6"),
+         "awbprio": ("AW16",), "awbprio-putback": ("AW17",),
+         "awbprio-88": ("AE16",), "awbprio-88-putback": ("AE17",)}
 FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
 IBISROLL = ("ibis-roll-lock", "ibis-roll-lock-putback")
 VOL_HSTYPE = ("vol-hstype", "vol-hstype-putback")
-INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + VOL_HSTYPE        # steps that need only the identity lines of a saved check, not the open-gate sites stock
+AWBPRIO = ("awbprio", "awbprio-putback", "awbprio-88", "awbprio-88-putback")
+INDEPENDENT = FLASH + CARDSPEED + DDXBASE + IBISROLL + VOL_HSTYPE + AWBPRIO        # steps that need only the identity lines of a saved check, not the open-gate sites stock
 READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
@@ -546,6 +549,12 @@ def main():
         say("Volatile Movie-only HsTypeToIndex (VH41/VH42): OFFLINE-EMULATED ONLY — not yet tested on physical hardware.")
         say("  Patches 16 bytes in cpapp-b.bin .text (0x0046be1a..0x0046be2a) so Movie 4K uses 4 scaler units without touching 0x0155d630 (BKID 0x00030072).")
         say("  A cold boot (battery out for 10 seconds) or vol-hstype-putback returns the camera to stock.")
+        say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what in AWBPRIO:
+        say("FX2-style AWB priority (%s): OFFLINE-EMULATED ONLY — not yet tested on physical hardware." % a.what)
+        say("  Volatile cpapp-b.bin RX LDRB.W override (0x241376 White / 0x241380 Ambience, 3 aligned 4-byte words; zero BK4/backup writes).")
+        say("  awbprio = erlla-97 (-1/0/97, Erlla M10 custom tuning); awbprio-88 = fx2-stock-88 (-1/0/88, official ILME-FX2 1.01 BK4 factory values).")
+        say("  No guarantee of improved white balance in every scene. A cold boot (battery out for 10 s) or putback returns to stock.")
         say("Before you go on: a charged battery and %s." % STILL)
     elif a.what in ("apply57-vol", "putback57-vol"):
         say("5.7K volatile open gate (KV43/KV44): OFFLINE-EMULATED ONLY — not yet tested on physical hardware.")
