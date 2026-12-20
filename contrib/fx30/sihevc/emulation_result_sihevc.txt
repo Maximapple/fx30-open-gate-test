@@ -1,0 +1,9 @@
+OFFLINE-EMULATED ONLY — not yet tested on physical hardware
+design: ogfilesih2560_fx30_v1 (FX30 6.01)
+s29: libJit_fx30_s29.so 20944 B sha256=5d4d06ee9e2787d2d53267baaab88f368202ac19b2a3fa8153f1250318ec85fc
+s30: libJit_fx30_s30.so 20952 B sha256=fd468c7602d723139841cd10ca9a90f41e09123345c7ce7378fc216c81fefe2b
+PASS track-switch jt: row 9 0x2200f0 -> 0x2200c8 (matches row 7 hvc1 4:2:2 10-bit)
+PASS apply: 4B lm + 82B av writes (30 data sites: 2 libmpr.so + 28 av-cam.bin, 0 code sites)
+PASS reapply: 0 writes (idempotent)
+PASS putback: bit-exact stock (2 lm + av restored writes)
+PASS 1-bit flip refusals: 43/43 (0 writes)
